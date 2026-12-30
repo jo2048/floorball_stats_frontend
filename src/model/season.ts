@@ -66,7 +66,7 @@ class Season {
 
   static getSeasonsSorted(): Array<Season> {
     if (!this.seasonsCache) throw new Error("Seasons not initiazed")
-    return this.sortSeasons(Array.from(this.seasonsCache.values()))
+    return this.sortSeasons(Array.from(this.seasonsCache.values()).filter(s => !isNaN(s.startDate.getTime())))
   }
 
   static getCurrentSeason(): Season {
@@ -75,7 +75,7 @@ class Season {
     return Array.from(this.seasonsCache.values()).filter(s => s.startDate <= currentDate && s.endDate > currentDate)[0]
   }
 
-  static async #fetchClubs(seasonId: number): Promise<[number, Array<Club>]> {
+  static async #fetchClubs(seasonId: number): Promise<[number, Array<Club> | null]> {
     const url = Config.getInstance().baseUrl + "public_clubs_getall.php";
     const payload = { seasonid: seasonId };
     try {

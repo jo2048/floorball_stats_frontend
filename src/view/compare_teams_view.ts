@@ -108,7 +108,6 @@ class CompareTeamsView {
 
     const currentSeason = Season.getCurrentSeason();
     const clubs = await Season.getClubsBySeason(currentSeason.id);
-    console.log(clubs)
     fillSelect(clubSelect, clubs);
 
     clubSelect.addEventListener("change", async () => {
@@ -116,7 +115,6 @@ class CompareTeamsView {
         currentSeason.id,
         parseInt(clubSelect.value)
       );
-      console.log(teams)
       fillSelect(teamSelect, teams);
     });
     clubSelect.dispatchEvent(new Event("change"));

@@ -13,14 +13,14 @@ class Team {
     return `${this.name} (${this.category})`
   }
 
-  getColor(): string | null {
+  getColor(): string | undefined {
     return ClubRegistry.getClubById(this.clubId)?.colorhome1
   }
 
   static getTeamById(teamId: number) {
     if (!this.register.has(teamId))
       throw new Error("No team with id = " + teamId)
-    return this.register.get(teamId)
+    return this.register.get(teamId) as Team
   }
 }
 

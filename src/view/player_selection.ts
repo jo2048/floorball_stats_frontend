@@ -2,6 +2,7 @@ import { Season } from "../model/season.js"
 import { Player } from "../model/player.js"
 import { ChartContainer } from "./chart_container.js"
 import { getTeamPlayers } from "../model/fetch_player_data.js"
+// import { PlayerCardsView } from "./player_cards_view.js"
 import { createPlayerSelectionCard, createSearchPlayerDiv, fillSelect, Modal, PlayerSelectionCard } from "./utils.js";
 
 const seasonSelect = document.getElementById("season-select") as HTMLSelectElement
@@ -63,7 +64,7 @@ async function initPage(): Promise<void> {
 
   removeUnselectedButton.addEventListener("click", () => {
     Array.from(playerInPool.entries())
-      .filter(([_, v]) => v.getAttribute("status") != "selected")
+      .filter(([_, v]) => v.status != "selected")
       .forEach(([k, v]) => {
         v.remove()
         playerInPool.delete(k)
