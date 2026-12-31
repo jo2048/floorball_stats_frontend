@@ -1,3 +1,4 @@
+import { readJson } from "./encoding.js";
 import { Config } from "../config.js";
 
 async function searchPlayerByName(playerName: string) {
@@ -13,7 +14,7 @@ async function searchPlayerByName(playerName: string) {
         `Response status: ${response.status} for playerId= ${playerName}`
       );
     }
-    const json = await response.json();
+    const json = await readJson(response);
     for (const player of json) {
       delete player.list_logo;
       delete player.clublogo;
@@ -40,7 +41,7 @@ async function fetchPlayerData(playerId: number, command: string) {
         `Response status: ${response.status} for playerId= ${playerId}`
       );
     }
-    const json = await response.json();
+    const json = await readJson(response);
     delete json.list_logo;
     delete json.clublogo;
     delete json.photo;
@@ -76,7 +77,7 @@ async function fetchTeamPlayers(teamId: number): Promise<[number, any]> {
         `Response status: ${response.status} for teamId= ${teamId}`
       );
     }
-    const json = await response.json();
+    const json = await readJson(response);
     delete json.list_logo;
     delete json.clublogo;
     delete json.photo;
@@ -100,7 +101,7 @@ async function fetchGamePlayers(gameId: number): Promise<[number, Array<GetGameP
         `Response status: ${response.status} for gameId = ${gameId}`
       );
     }
-    const json = await response.json();
+    const json = await readJson(response);
     return [response.status, json];
   } catch (error: any) {
     console.error(`Error fetching player data: ${error.message}`);

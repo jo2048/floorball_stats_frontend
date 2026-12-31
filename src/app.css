@@ -66,3 +66,8 @@ details[open] summary {
 details[open] .chevron {
     transform: rotate(90deg);
 }
+
+.team-color-input {
+  height: 28px;
+  width: 28px;
+}

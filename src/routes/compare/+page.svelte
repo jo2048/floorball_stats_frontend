@@ -45,9 +45,10 @@
 	const teams = $derived([...comparedTeams.values()]);
 	const loading = $derived(
 		Promise.all(
-			teams.map(({ team }) => {
+			teams.map(async ({ team, color }) => {
 				if (!points.has(team.id)) points.set(team.id, teamPoints(team));
-				return points.get(team.id);
+				// Keep team and points together: `teams` can change while old results are still displayed
+				return { team, color, list: await points.get(team.id) };
 			})
 		)
 	);
@@ -71,12 +72,14 @@
 					type="color"
 					value={color}
 					aria-label={t('teamColor')}
-					class="ms-2 p-1 form-control form-control-color"
+					class="ms-2 p-1 form-control form-control-color team-color-input"
 					onchange={(e) => comparedTeams.set(team.id, { team, color: e.currentTarget.value })}
 				/>
 				<span class="my-2 ms-2">{team.getNameFormatted()}</span>
 				<span class="vr mx-2"></span>
-				<button type="button" class="btn-close" aria-label={t('remove')} onclick={() => comparedTeams.delete(team.id)}></button>
+				<button type="button" class="btn p-0 border-0 text-reset me-1" aria-label={t('remove')} onclick={() => comparedTeams.delete(team.id)}>
+					<i class="bi bi-x-circle-fill h5"></i>
+				</button>
 			</span>
 		{/each}
 	</div>
@@ -90,8 +93,7 @@
 					{@attach chart(() => ({
 						type: 'bubble',
 						data: {
-							datasets: results.map((list, i) => {
-								const { team, color } = teams[i];
+							datasets: results.map(({ team, color, list }) => {
 								const data = list.map((p) => ({ ...p, r: 5 }));
 								if (list.length)
 									data.push({

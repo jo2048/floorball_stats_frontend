@@ -33,8 +33,8 @@
 {:then collection}
 	{const stats = $derived(collection.computeStats())}
 	{const halls = $derived(collection.getSportHallsCount())}
-	<div class="row m-2">
-		<div class="col-sm-4">
+	<div class="row m-2 g-2">
+		<div class="col-sm-6 col-lg-4">
 			<div class="lighter d-flex justify-content-center p-3">
 				<canvas
 					{@attach chart(() =>
@@ -48,7 +48,7 @@
 				></canvas>
 			</div>
 		</div>
-		<div class="col-sm-4">
+		<div class="col-4 d-none d-lg-block">
 			<div class="lighter d-flex justify-content-center p-3">
 				<canvas
 					{@attach chart(() =>
@@ -62,7 +62,7 @@
 				></canvas>
 			</div>
 		</div>
-		<div class="col-sm-4">
+		<div class="col-sm-6 col-lg-4">
 			<div class="lighter d-flex justify-content-center p-3">
 				<canvas
 					{@attach chart(() => doughnut([...halls.keys()], [...halls.values()], t('sporthalls'), undefined, false))}

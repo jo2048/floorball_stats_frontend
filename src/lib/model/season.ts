@@ -1,3 +1,4 @@
+import { readJson } from "./encoding.js";
 import { Config } from "../config.js";
 import { getOrFetchData } from "./cache.js";
 import { ClubRegistry } from "./club.js";
@@ -52,7 +53,7 @@ class Season {
       if (!response.ok) {
         throw new Error(`Response status: ${response.status}`);
       }
-      const json = await response.json();
+      const json = await readJson(response);
       this.seasonsCache = new Map(json.map((seasonData: any) => [seasonData.id, new Season(seasonData.id, seasonData.name)]))
     } catch (error: any) {
       console.error(error.message);
@@ -86,7 +87,7 @@ class Season {
       if (!response.ok) {
           throw new Error(`Response status: ${response.status} for clubs for season= ${seasonId}`);
       }
-      const json = await response.json();
+      const json = await readJson(response);
       return [200, json.map((e: any) => ClubRegistry.getOrRegisterClub(e))]
     } catch (error: any) {
       console.error(`Error: ${error.message}`);
@@ -114,7 +115,7 @@ class Season {
       if (!response.ok) {
           throw new Error(`Response status: ${response.status}`);
       }
-      const json = await response.json();
+      const json = await readJson(response);
       return [response.status, json.map((e: any) => new Team(e.id, e.category, e.clubid, e.name))];
     } catch (error: any) {
       console.error(`Error: ${error.message}`);

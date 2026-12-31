@@ -96,7 +96,7 @@
                 </span>
             {/snippet}
             <button type="button" class={['btn position-relative d-none d-lg-block', canChart ? 'btn-success' : 'btn-secondary']} disabled={!canChart} onclick={createChart}>
-                {t('createChart')}
+                <i class="bi bi-bar-chart-line"></i> {t('createChart')}
                 {@render badge()}
             </button>
             <button type="button" class={['btn position-relative d-lg-none', canChart ? 'btn-success' : 'btn-secondary']} disabled={!canChart} onclick={displayChart}>

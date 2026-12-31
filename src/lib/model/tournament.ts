@@ -1,3 +1,4 @@
+import { readJson } from "./encoding.js";
 import { Config } from "../config.js";
 import { getOrFetchData } from "./cache.js";
 import { Season } from "./season.js";
@@ -38,7 +39,7 @@ async function fetchTournament(tournamentId: number): Promise<[number, Tournamen
     if (!response.ok) {
       throw new Error(`Response status: ${response.status} for tournamentId= ${tournamentId}`);
     }
-    const data = await response.json();
+    const data = await readJson(response);
     const season = await Season.getSeasonById(data["season_id"]);
     return [response.status, new Tournament(tournamentId, data["name"], season, data["division"])];
   } catch (error) {
