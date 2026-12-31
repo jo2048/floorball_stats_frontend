@@ -2,7 +2,7 @@ import { fetchPlayerData } from "./fetch_player_data.js";
 import { Tournament } from "./tournament.js";
 import { Season } from "./season.js";
 import { Player } from "./player.js";
-import { ErrorToast } from "../view/utils.js";
+import { reportError } from "../state/errors.svelte";
 import { HallRegistry } from "./club.js";
 
 type CompetitionLevel = "SEASON" | "TOURNAMENT"
@@ -210,10 +210,11 @@ class GameCollection {
       }
       this.gamesByPlayerCache.set(player.id, uniqBy(games, (g: Game) => g.id))
       if (status != 200)
-        new ErrorToast(player.name).show()
+        reportError(player.name)
     }
     return new GameCollection(player, this.gamesByPlayerCache.get(player.id))
   }
 }
 
-export { PlayerGame, GameCollection as GameCollection, GameOutcome, CompetitionLevel, Stats };
+export { PlayerGame, GameCollection };
+export type { GameOutcome, CompetitionLevel, Stats };

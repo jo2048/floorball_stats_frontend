@@ -1,4 +1,4 @@
-import { Config } from "../view/config.js";
+import { Config } from "../config.js";
 
 async function searchPlayerByName(playerName: string) {
   const url = Config.getInstance().baseUrl + "public_players_get.php";

@@ -5,3 +5,9 @@ node_modules
 public
 build_version_france.bash
 version_france
+
+/.svelte-kit
+/build
+.env
+.env.*
+.vscode

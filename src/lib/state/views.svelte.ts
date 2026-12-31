@@ -1,0 +1,62 @@
+// State of each view, kept here so that it survives navigation between views.
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import type { Player } from '../model/player';
+import type { Team } from '../model/team';
+
+/** Home: players of the selection block */
+export const pool = new SvelteMap<number, Player>();
+export const selectedIds = new SvelteSet<number>();
+
+export function addToPool(player: Player) {
+	if (pool.has(player.id)) return;
+	pool.set(player.id, player);
+	selectedIds.add(player.id);
+}
+
+export interface ChartSettings {
+	mode: 'stats' | 'wonTieLost';
+	ratios: boolean;
+	shown: { gamesPlayed: boolean; goals: boolean; assists: boolean; faults: boolean };
+	grouping: 'SEASON' | 'TOURNAMENT';
+	filterSeason: boolean;
+	seasonId: number | null;
+}
+
+export function defaultSettings(): ChartSettings {
+	return {
+		mode: 'stats',
+		ratios: false,
+		shown: { gamesPlayed: true, goals: true, assists: true, faults: true },
+		grouping: 'SEASON',
+		filterSeason: false,
+		seasonId: null
+	};
+}
+
+export interface ChartEntry {
+	id: number;
+	players: Player[];
+	settings: ChartSettings;
+}
+
+export const home = $state({
+	seasonId: null as number | null,
+	clubId: null as number | null,
+	teamId: null as number | null,
+	nextChartId: 1
+});
+export const charts = $state<ChartEntry[]>([]);
+
+/** Players view */
+export const detail = $state({
+	players: [] as Player[],
+	focused: null as Player | null,
+	settings: defaultSettings()
+});
+
+/** Compare view */
+export const compare = $state({
+	clubId: null as number | null,
+	teamId: null as number | null
+});
+export const comparedTeams = new SvelteMap<number, { team: Team; color: string }>();

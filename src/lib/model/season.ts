@@ -1,4 +1,4 @@
-import { Config } from "../view/config.js";
+import { Config } from "../config.js";
 import { getOrFetchData } from "./cache.js";
 import { ClubRegistry } from "./club.js";
 import { Team } from "./team.js";

@@ -1,16 +1,36 @@
 {
-  "scripts": {
-    "build": "tsc && esbuild dist/main.js --bundle --outfile=public/bundle.js --define:__COUNTRY__='\"BELGIUM\"' --format=esm --minify --target=chrome135,firefox133,safari18.3",
-    "build:france": "tsc && esbuild dist/main.js --bundle --outfile=public/bundle.js --define:__COUNTRY__='\"FRANCE\"' --format=esm --minify --target=chrome135,firefox133,safari18.3",
-    "build:local": "tsc && esbuild dist/main.js --bundle --outfile=public/bundle.js --define:__COUNTRY__='\"DEV\"' --format=esm --sourcemap --target=chrome135,firefox133,safari18.3"
-  },
-  "devDependencies": {
-    "esbuild": "^0.25.2",
-    "typescript": "^5.8.2"
-  },
-  "type": "module",
-  "dependencies": {
-    "chart.js": "^4.4.1",
-    "chartjs-plugin-datalabels": "^2.2.0"
-  }
+	"name": "floorball-stats",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"build:france": "vite build --mode france",
+		"build:local": "vite build --mode local",
+		"dev:local": "vite dev --mode local"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-static": "^4.0.2",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8"
+	},
+	"dependencies": {
+		"bootstrap": "5.3",
+		"bootstrap-icons": "^1.13.2",
+		"chart.js": "^4.6.4",
+		"chartjs-plugin-datalabels": "^2.2.0"
+	}
 }

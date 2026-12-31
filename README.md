@@ -1,20 +1,32 @@
 ## Floorball stats
 
-HTML / CSS / TYPESCRIPT frontend to draw charts from data fetched from https://www.floorballbelgium.be/
+SvelteKit / TypeScript frontend drawing charts from data fetched from https://www.floorballbelgium.be/
 
-Hosted with cloudflare pages https://belgium-floorball-stats.pages.dev/
+Client-side only (static single page application), hosted with Cloudflare Pages.
 
+### Commands
+
+    npm install
+    npm run dev           # development server
+    npm run check         # type checking
+    npm run build         # Belgian site, output in build/
+    npm run build:france  # French site
+    npm run dev:local     # uses a caching API on http://127.0.0.1:5000
+
+### Cloudflare Pages settings
+
+- Build command: `npm run build`
+- Build output directory: `build`
+- Node version: 22 (see `.node-version`)
+
+### Layout
+
+- `src/routes`: one folder per page (`/`, `/players`, `/compare`)
+- `src/lib/model`: data fetching and statistics
+- `src/lib/components`: reusable interface pieces
+- `src/lib/state`: state kept while navigating between pages
+- `src/lib/i18n`: English, French and Dutch texts
 
 ### Libraries
- - [Chart.js](https://www.chartjs.org/)
- - [chart-plugin-annotation](https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/)
- - [Bootstrap 5](https://getbootstrap.com/docs/5.3/getting-started/introduction/)
 
-
-### Disclaimer
-
-
-This project does not follow any good practice (no unit test, etc.) and is only a side project i started with the goal to improve my skills and knowledge in web development.
-
-
-
+Svelte / SvelteKit, Chart.js, chartjs-plugin-datalabels, Bootstrap 5 (CSS only)

@@ -1,21 +1,8 @@
 {
-  "compilerOptions": {
-    "outDir": "./dist",
-    // "allowJs": true,
-    "target": "ES2023",      
-    // "checkJs": true,
-    // "sourceMap": true,
-    "noImplicitAny": true,
-    "noImplicitReturns": true,
-    // "moduleResolution": "nodenext",
-    "module": "ESNext",
-    "moduleResolution": "node",
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    // "strict": true
-    // "types": ["chart.js"]
-  },
-  "include": [
-    "./src/**/*"
-  ]
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": false,
+		"noImplicitAny": true
+	},
+	"include": ["src", "vite.config.ts"]
 }
