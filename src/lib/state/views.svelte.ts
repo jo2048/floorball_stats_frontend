@@ -2,6 +2,7 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { Player } from '../model/player';
 import type { Team } from '../model/team';
+import type { MetricKey } from '../model/metrics';
 
 /** Home: players of the selection block */
 export const pool = new SvelteMap<number, Player>();
@@ -57,7 +58,12 @@ export const detail = $state({
 /** Compare view */
 export const compare = $state({
 	clubId: null as number | null,
-	teamId: null as number | null
+	teamId: null as number | null,
+	x: 'age' as MetricKey,
+	y: 'gamesPlayed' as MetricKey,
+	ratios: false,
+	/** null for all seasons */
+	seasonId: null as number | null
 });
 export const comparedTeams = new SvelteMap<number, { team: Team; color: string }>();
 

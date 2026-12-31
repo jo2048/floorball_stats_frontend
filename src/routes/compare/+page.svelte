@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteMap } from 'svelte/reactivity';
 	import { chart, roundNumber } from '#lib/charts.svelte.ts';
 	import TeamSelect from '#lib/components/TeamSelect.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -7,6 +8,7 @@
 	import { Player } from '#lib/model/player.ts';
 	import { Season } from '#lib/model/season.ts';
 	import { Team } from '#lib/model/team.ts';
+	import { METRICS, metricValue, type MetricKey, type PlayerStats } from '#lib/model/metrics.ts';
 	import { compare, comparedTeams } from '#lib/state/views.svelte.ts';
 	import { reportError } from '#lib/state/errors.svelte.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
@@ -20,7 +22,15 @@
 		comparedTeams.set(team.id, { team, color });
 	}
 
-	const points = new Map<number, Promise<{ x: number; y: number; name: string }[]>>();
+	interface TeamPlayer {
+		name: string;
+		age: number;
+		games: GameCollection;
+	}
+
+	const points = new Map<number, Promise<TeamPlayer[]>>();
+	/** Seasons in which the players of each loaded team have games */
+	const teamSeasons = new SvelteMap<number, Season[]>();
 
 	async function teamPoints(team: Team) {
 		const data = await getTeamPlayers(team.id);
@@ -29,18 +39,53 @@
 			return [];
 		}
 		const players: Player[] = data.map((e: unknown) => Player.registerPlayer(e));
-		return Promise.all(
+		const list = await Promise.all(
 			players
 				.filter((p) => p.getAge() <= 100)
 				.map(async (p) => ({
-					x: (Date.now() - p.birthdate.getTime()) / year,
-					y: (await GameCollection.loadPlayerGameCollection(p)).computeStats().gamesPlayed,
-					name: p.getNameFormatted()
+					name: p.getNameFormatted(),
+					age: (Date.now() - p.birthdate.getTime()) / year,
+					games: await GameCollection.loadPlayerGameCollection(p)
 				}))
 		);
+		teamSeasons.set(team.id, list.flatMap((p) => [...p.games.getDistinctSeasons()]).filter(Boolean));
+		return list;
+	}
+
+	// The selected season stays listed, even if no team shown has games in it
+	const seasons = $derived.by(() => {
+		const found = new Set([...comparedTeams.keys()].flatMap((id) => teamSeasons.get(id) ?? []));
+		if (compare.seasonId !== null) found.add(Season.getSeasonById(compare.seasonId)!);
+		return Season.sortSeasons([...found]);
+	});
+
+	/** Statistics on the selected season, leaving out the players who did not play in it */
+	function playerStats(list: TeamPlayer[]): PlayerStats[] {
+		const selected = compare.seasonId === null ? null : Season.getSeasonById(compare.seasonId)!;
+		return list.flatMap(({ name, age, games }) => {
+			const stats = (selected ? games.filterOnSeason(selected) : games).computeStats();
+			return selected && stats.gamesPlayed === 0 ? [] : [{ name, age, stats }];
+		});
 	}
 
 	const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+	const metricKeys = Object.keys(METRICS) as MetricKey[];
+	const canDivide = $derived([compare.x, compare.y].some((key) => 'perGame' in METRICS[key]));
+
+	function axisTitle(key: MetricKey) {
+		const label = t(METRICS[key].label);
+		return compare.ratios && 'perGame' in METRICS[key] ? `${label} (${t('ratios')})` : label;
+	}
+
+	/** Position of each player on the chart, without those for which a value cannot be computed */
+	function toPoints(list: PlayerStats[]) {
+		return list.flatMap((p) => {
+			const x = metricValue(compare.x, compare.ratios, p);
+			const y = metricValue(compare.y, compare.ratios, p);
+			return x === null || y === null ? [] : [{ x, y, name: p.name }];
+		});
+	}
 
 	const teams = $derived([...comparedTeams.values()]);
 	const loading = $derived(
@@ -84,6 +129,32 @@
 		{/each}
 	</div>
 
+	<div class="d-flex flex-wrap gap-3 align-items-end justify-content-center m-3">
+		{#each ['x', 'y'] as const as axis (axis)}
+			<div>
+				<label class="form-label" for="axis-{axis}">{t(axis === 'x' ? 'axisX' : 'axisY')}</label>
+				<select class="form-select" id="axis-{axis}" bind:value={compare[axis]}>
+					{#each metricKeys as key (key)}
+						<option value={key}>{t(METRICS[key].label)}</option>
+					{/each}
+				</select>
+			</div>
+		{/each}
+		<div>
+			<label class="form-label" for="compare-season">{t('season')}</label>
+			<select class="form-select" id="compare-season" bind:value={compare.seasonId}>
+				<option value={null}>{t('allSeasons')}</option>
+				{#each seasons as s (s.id)}
+					<option value={s.id}>{s.getNameFormatted()}</option>
+				{/each}
+			</select>
+		</div>
+		<div>
+			<input type="checkbox" class="btn-check" id="compare-ratios" bind:checked={compare.ratios} disabled={!canDivide} />
+			<label class="btn btn-outline-success" for="compare-ratios">{t('ratios')}</label>
+		</div>
+	</div>
+
 	{#await loading}
 		<Spinner />
 	{:then results}
@@ -93,7 +164,8 @@
 					{@attach chart(() => ({
 						type: 'bubble',
 						data: {
-							datasets: results.map(({ team, color, list }) => {
+							datasets: results.map(({ team, color, list: players }) => {
+								const list = toPoints(playerStats(players));
 								const data = list.map((p) => ({ ...p, r: 5 }));
 								if (list.length)
 									data.push({
@@ -107,8 +179,8 @@
 						},
 						options: {
 							scales: {
-								x: { title: { display: true, text: t('axisAge') } },
-								y: { title: { display: true, text: t('axisGames') } }
+								x: { title: { display: true, text: axisTitle(compare.x) } },
+								y: { title: { display: true, text: axisTitle(compare.y) } }
 							},
 							plugins: {
 								datalabels: { display: false },
