@@ -6,6 +6,7 @@
 	import { Config } from '#lib/config.ts';
 	import { i18n, locales, setLocale, t, type Locale } from '#lib/i18n/index.svelte.ts';
 	import { dismissError, errors } from '#lib/state/errors.svelte.ts';
+	import { detail } from '#lib/state/views.svelte.ts';
 
 	let { children } = $props();
 
@@ -18,6 +19,9 @@
 		{ href: '/players', label: 'players' },
 		{ href: '/compare', label: 'compare' }
 	] as const;
+
+	const isActive = (href: string) =>
+		page.url.pathname === href || (href !== '/' && page.url.pathname.startsWith(href + '/'));
 
 	$effect(() => {
 		document.documentElement.lang = i18n.locale;
@@ -40,8 +44,8 @@
 				{#each links as link (link.href)}
 					<li class="nav-item">
 						<a
-							class={['nav-link', { active: page.url.pathname === link.href }]}
-							href={link.href}
+							class={['nav-link', { active: isActive(link.href) }]}
+							href={link.href === '/players' && detail.lastId ? `/players/${detail.lastId}` : link.href}
 							onclick={() => (menuOpen = false)}>{t(link.label)}</a
 						>
 					</li>

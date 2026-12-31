@@ -41,6 +41,8 @@ class Player {
   static async getPlayerById(playerId: number) {
     if (!this.cache.has(playerId)) {
       const [, playerData] = await fetchPlayerData(playerId, "get");
+      // Not cached when unknown, so that a later visit tries again
+      if (!playerData?.id) throw new Error(`Player ${playerId} not found`);
       this.registerPlayer(playerData);
     }
     return this.cache.get(playerId);

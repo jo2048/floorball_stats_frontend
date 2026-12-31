@@ -50,7 +50,7 @@ export const charts = $state<ChartEntry[]>([]);
 /** Players view */
 export const detail = $state({
 	players: [] as Player[],
-	focused: null as Player | null,
+	lastId: null as number | null,
 	settings: defaultSettings()
 });
 
@@ -60,3 +60,7 @@ export const compare = $state({
 	teamId: null as number | null
 });
 export const comparedTeams = new SvelteMap<number, { team: Team; color: string }>();
+
+export function addToDetail(player: Player) {
+	if (!detail.players.some((p) => p.id === player.id)) detail.players.push(player);
+}
