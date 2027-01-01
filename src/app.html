@@ -4,6 +4,15 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/png" href="/pictures/logo.png" />
+		<script>
+			// Same rule as lib/state/theme.svelte.ts, applied before the page is drawn
+			let theme = null;
+			try {
+				theme = localStorage.getItem('theme');
+			} catch {}
+			theme ||= matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+			document.documentElement.dataset.bsTheme = theme;
+		</script>
 		%sveltekit.head%
 	</head>
 	<body class="h-100">

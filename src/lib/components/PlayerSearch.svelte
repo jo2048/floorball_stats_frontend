@@ -27,9 +27,9 @@
 		maxlength="15"
 		size="15"
 		placeholder={t('namePlaceholder')}
-		class={{ 'border-danger': name && !valid }}
+		class={['form-control w-auto', { 'border-danger': name && !valid }]}
 	/>
-	<button class={['btn', valid ? 'btn-success' : 'btn-secondary']} type="submit" disabled={!valid}>
+	<button class="btn btn-primary" type="submit" disabled={!valid}>
 		{t('searchByNameButton')}
 	</button>
 </form>

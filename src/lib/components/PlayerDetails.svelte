@@ -1,106 +1,149 @@
 <script lang="ts">
-	import { chart, doughnut, roundNumber } from '#lib/charts.svelte.ts';
-	import { COLORS } from '#lib/config.ts';
+	import { LABEL_INSIDE, roundNumber } from '#lib/charts.svelte.ts';
+	import { PALETTE } from '#lib/config.ts';
+	import { ClubRegistry } from '#lib/model/club.ts';
 	import { getGamePlayersFilteredByTeam } from '#lib/model/fetch_player_data.ts';
 	import { GameCollection } from '#lib/model/game.ts';
 	import { Player } from '#lib/model/player.ts';
-	import { detail } from '#lib/state/views.svelte.ts';
+	import { addToPool, detail, listViews, pool } from '#lib/state/views.svelte.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import RankedBars from './RankedBars.svelte';
 	import Spinner from './Spinner.svelte';
 	import StatsChart from './StatsChart.svelte';
+
+	const MAX_TEAMMATES = 8;
+	const MAX_HALLS = 6;
 
 	let { player }: { player: Player } = $props();
 
 	const loading = $derived(GameCollection.loadPlayerGameCollection(player));
+	const club = $derived(ClubRegistry.getClubById(player.currentClubId));
+	const age = $derived(player.getAge() > 100 ? t('ageUnknown') : t('age', { n: player.getAge() }));
+	const initials = $derived(
+		player
+			.getNameFormatted()
+			.split(/\s+/)
+			.map((word) => word[0])
+			.slice(0, 2)
+			.join('')
+	);
 
+	/** The teammates present in more than 20 % of the games, most frequent first */
 	async function teammates(collection: GameCollection) {
 		const threshold = Math.round(collection.computeStats().gamesPlayed * 0.2);
 		const perGame = await Promise.all(collection.games.map((g) => getGamePlayersFilteredByTeam(g.id, player.id)));
 		const count = new Map<number, number>();
 		for (const id of perGame.flat()) count.set(id, (count.get(id) ?? 0) + 1);
+		const top = [...count]
+			.filter(([id, n]) => id !== player.id && n > threshold)
+			.sort(([, a], [, b]) => b - a);
 		return Promise.all(
-			[...count]
-				.filter(([id, n]) => id !== player.id && n > threshold)
-				.map(async ([id, n]) => ({ name: (await Player.getPlayerById(id)).name, games: n }))
+			top.map(async ([id, n]) => ({ label: (await Player.getPlayerById(id)).name, value: n, href: `/players/${id}` }))
 		);
+	}
+
+	type Mate = Awaited<ReturnType<typeof teammates>>[number];
+
+	const teammatesChart = (mates: Mate[]) => ({
+		type: 'polarArea' as const,
+		data: { labels: mates.map((m) => m.label), datasets: [{ data: mates.map((m) => m.value), backgroundColor: mates.map((_, i) => `${PALETTE[i % PALETTE.length]}b3`) }] },
+		options: {
+			responsive: true,
+			maintainAspectRatio: false,
+			plugins: { datalabels: LABEL_INSIDE },
+			scales: { r: { ticks: { z: 1, backdropColor: 'transparent' }, pointLabels: { display: true, centerPointLabels: true, font: { size: 16 } } } }
+		}
+	});
+
+	function hallsChart(collection: GameCollection) {
+		const halls = collection.getSportHallsCount();
+		return {
+			type: 'doughnut' as const,
+			data: { labels: [...halls.keys()], datasets: [{ data: [...halls.values()], backgroundColor: [...halls.keys()].map((_, i) => PALETTE[i % PALETTE.length]), hoverOffset: 4 }] },
+			options: {
+				responsive: true,
+				maintainAspectRatio: false,
+				plugins: { legend: { display: false }, datalabels: LABEL_INSIDE }
+			}
+		};
+	}
+
+	function hallRows(collection: GameCollection) {
+		const halls = [...collection.getSportHallsCount()].sort(([, a], [, b]) => b - a);
+		const rows: { label: string; value: number; muted?: boolean }[] = halls.slice(0, MAX_HALLS).map(([label, value]) => ({ label, value }));
+		const others = halls.slice(MAX_HALLS).reduce((sum, [, value]) => sum + value, 0);
+		if (others) rows.push({ label: t('otherHalls'), value: others, muted: true });
+		return rows;
 	}
 
 	const percent = (part: number, total: number) => roundNumber(total ? (100 * part) / total : 0);
 </script>
 
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+	<div class="avatar" aria-hidden="true">{initials}</div>
+	<div class="flex-grow-1">
+		<h1 class="h3 fw-bold m-0">{player.getNameFormatted()}</h1>
+		<div class="text-body-secondary">{club ? `${club.name} · ` : ''}{age}</div>
+	</div>
+	<button type="button" class="btn btn-primary" disabled={pool.has(player.id)} onclick={() => addToPool(player)}>
+		{t(pool.has(player.id) ? 'inSelection' : 'addToSelection')}
+	</button>
+</div>
+
 {#await loading}
 	<Spinner />
 {:then collection}
 	{const stats = $derived(collection.computeStats())}
-	{const halls = $derived(collection.getSportHallsCount())}
-	<div class="row m-2 g-2">
-		<div class="col-sm-6 col-lg-4">
-			<div class="lighter d-flex justify-content-center p-3">
-				<canvas
-					{@attach chart(() =>
-						doughnut(
-							[t('won'), t('tie'), t('lost')],
-							[stats.won, stats.tie, stats.lost],
-							t('gamesWon', { n: percent(stats.won, stats.gamesPlayed) }),
-							[COLORS.won, COLORS.tie, COLORS.lost]
-						)
-					)}
-				></canvas>
+	<div class="row g-3 mb-3">
+		{#snippet tile(label: string, value: string | number, note = '')}
+			<div class="col-6 col-lg-3">
+				<div class="main-div h-100 mb-0">
+					<div class="text-body-secondary small">{label}</div>
+					<div class="tile-value">{value}</div>
+					<div class="text-body-secondary small">{note}</div>
+				</div>
 			</div>
-		</div>
-		<div class="col-4 d-none d-lg-block">
-			<div class="lighter d-flex justify-content-center p-3">
-				<canvas
-					{@attach chart(() =>
-						doughnut(
-							[t('goals'), t('assists'), t('goalsNotInvolved')],
-							[stats.goals, stats.assists, stats.goalsByTeam - stats.goals - stats.assists],
-							t('involvement', { n: roundNumber(stats.goalsInvolvementRate * 100) }),
-							[COLORS.goals, COLORS.assists, COLORS.goalsNotInvolved]
-						)
-					)}
-				></canvas>
-			</div>
-		</div>
-		<div class="col-sm-6 col-lg-4">
-			<div class="lighter d-flex justify-content-center p-3">
-				<canvas
-					{@attach chart(() => doughnut([...halls.keys()], [...halls.values()], t('sporthalls'), undefined, false))}
-				></canvas>
-			</div>
-		</div>
+		{/snippet}
+		{@render tile(t('gamesPlayed'), stats.gamesPlayed)}
+		{@render tile(t('goals'), stats.goals, t('involvement', { n: roundNumber(stats.goalsInvolvementRate * 100) }))}
+		{@render tile(t('assists'), stats.assists)}
+		{@render tile(
+			t('winRate'),
+			`${Math.round(percent(stats.won, stats.gamesPlayed))} %`,
+			t('record', { won: stats.won, tie: stats.tie, lost: stats.lost })
+		)}
 	</div>
-	<div class="row m-2 mt-3">
-		<div class="col-12">
-			<div class="lighter p-2">
-				{#await teammates(collection)}
-					<Spinner />
-				{:then mates}
-					<div class="teammates-chart">
-						<canvas
-							{@attach chart(() => ({
-								type: 'polarArea',
-								data: { labels: mates.map((m) => m.name), datasets: [{ data: mates.map((m) => m.games) }] },
-								options: {
-									responsive: true,
-									maintainAspectRatio: false,
-									plugins: { title: { display: true, text: t('teammates') } },
-									scales: { r: { pointLabels: { display: true, centerPointLabels: true, font: { size: 18 } } } }
-								}
-							}))}
-						></canvas>
-					</div>
-				{:catch}
-					<p class="text-danger">{t('serverErrorDetail', { subject: t('teammates') })}</p>
-				{/await}
-			</div>
-		</div>
+
+	<div class="main-div">
+		<h5>{t('evolution')}</h5>
+		<StatsChart players={[player]} settings={detail.settings} id="detail" />
 	</div>
-	<div class="row m-2 mt-3">
-		<div class="col-12">
-			<div class="lighter p-2">
-				<StatsChart players={[player]} settings={detail.settings} id="detail" />
-			</div>
+
+	<div class="row g-3 mb-3">
+		<!-- The teammates chart needs the whole width for its labels -->
+		<div class={listViews.teammates === 'chart' ? 'col-12' : 'col-lg-6'}>
+			{#await teammates(collection)}
+				<Spinner />
+			{:then mates}
+				<RankedBars
+					id="teammates"
+					title={t('teammates')}
+					rows={mates.slice(0, MAX_TEAMMATES)}
+					config={() => teammatesChart(mates)}
+					bind:view={listViews.teammates}
+				/>
+			{:catch}
+				<p class="text-danger">{t('serverErrorDetail', { subject: t('teammates') })}</p>
+			{/await}
+		</div>
+		<div class={listViews.teammates === 'chart' ? 'col-12' : 'col-lg-6'}>
+			<RankedBars
+				id="sporthalls"
+				title={t('sporthalls')}
+				rows={hallRows(collection)}
+				config={() => hallsChart(collection)}
+				bind:view={listViews.sporthalls}
+			/>
 		</div>
 	</div>
 {:catch}
@@ -108,7 +151,21 @@
 {/await}
 
 <style>
-	.teammates-chart {
-		height: 600px;
+	.avatar {
+		width: 64px;
+		height: 64px;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: var(--app-accent-soft);
+		color: var(--app-accent);
+		font-size: 1.4rem;
+		font-weight: 700;
+	}
+
+	.tile-value {
+		font-size: 2.25rem;
+		font-weight: 700;
 	}
 </style>

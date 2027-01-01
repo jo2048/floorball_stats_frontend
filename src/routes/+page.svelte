@@ -49,7 +49,7 @@
     }
 </script>
 
-<div class="col-12 col-xl-11">
+<div class="page">
     <div class="main-div">
         <h3>
             {t('searchPlayers')}
@@ -66,8 +66,8 @@
                 </select>
             </div>
             <TeamSelect id="home" seasonId={home.seasonId} bind:clubId={home.clubId} bind:teamId={home.teamId} />
-            <div class="col-xl-3">
-                <button type="button" class="btn btn-success" disabled={home.teamId == null} onclick={addTeam}>
+            <div class="col-xl-auto">
+                <button type="button" class="btn btn-primary" disabled={home.teamId == null} onclick={addTeam}>
                     {t('searchTeamPlayers')}
                 </button>
             </div>
@@ -87,19 +87,19 @@
             {/each}
         </div>
         <div class="d-flex gap-2 flex-wrap">
-            <button type="button" class="btn btn-primary" onclick={() => pool.forEach((_, id) => selectedIds.add(id))}>{t('selectAll')}</button>
-            <button type="button" class="btn btn-primary" onclick={() => selectedIds.clear()}>{t('unselectAll')}</button>
-            <button type="button" class="btn btn-warning" onclick={removeUnselected}>{t('removeUnselected')}</button>
+            <button type="button" class="btn btn-quiet" onclick={() => pool.forEach((_, id) => selectedIds.add(id))}>{t('selectAll')}</button>
+            <button type="button" class="btn btn-quiet" onclick={() => selectedIds.clear()}>{t('unselectAll')}</button>
+            <button type="button" class="btn btn-quiet" onclick={removeUnselected}>{t('removeUnselected')}</button>
             {#snippet badge()}
-                <span class={['position-absolute top-0 start-100 translate-middle badge rounded-pill', canChart ? 'bg-success' : 'bg-danger']}>
+                <span class={['position-absolute top-0 start-100 translate-middle badge rounded-pill', canChart ? 'text-bg-primary' : 'text-bg-secondary']}>
                     {selected.length}
                 </span>
             {/snippet}
-            <button type="button" class={['btn position-relative d-none d-lg-block', canChart ? 'btn-success' : 'btn-secondary']} disabled={!canChart} onclick={createChart}>
+            <button type="button" class={['btn position-relative d-none d-lg-block', 'btn-primary']} disabled={!canChart} onclick={createChart}>
                 <i class="bi bi-bar-chart-line"></i> {t('createChart')}
                 {@render badge()}
             </button>
-            <button type="button" class={['btn position-relative d-lg-none', canChart ? 'btn-success' : 'btn-secondary']} disabled={!canChart} onclick={displayChart}>
+            <button type="button" class={['btn position-relative d-lg-none', 'btn-primary']} disabled={!canChart} onclick={displayChart}>
                 {t('displayChart')}
                 {@render badge()}
             </button>
@@ -113,7 +113,7 @@
                 <summary class="ps-3 pe-2 py-2 d-flex align-items-center">
                     <i class="bi bi-caret-right-fill chevron" aria-hidden="true"></i>&nbsp;
                     {entry.players.slice(0, 3).map((p) => p.getNameFormatted()).join(', ')}{entry.players.length > 3 ? ', ...' : ''}
-                    <button type="button" class="btn btn-danger btn-sm ms-auto" onclick={() => charts.splice(index, 1)}>
+                    <button type="button" class="btn btn-quiet btn-sm ms-auto" onclick={() => charts.splice(index, 1)}>
                         {t('delete')}
                     </button>
                 </summary>
@@ -127,7 +127,7 @@
     <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
             <div class="modal-content">
-                <div class="modal-header bg-primary-subtle">
+                <div class="modal-header">
                     <h5 class="modal-title fs-5">{t('chart')}</h5>
                     <button type="button" class="btn-close" aria-label={t('close')} onclick={() => (modal = null)}></button>
                 </div>

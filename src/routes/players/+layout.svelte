@@ -1,20 +1,26 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import PlayerCard from '#lib/components/PlayerCard.svelte';
 	import PlayerSearch from '#lib/components/PlayerSearch.svelte';
 	import { addToDetail, detail } from '#lib/state/views.svelte.ts';
 
 	let { children } = $props();
 </script>
 
-<div class="col-12 col-xl-10">
+<div class="page">
 	<div class="main-div">
 		<PlayerSearch onfound={addToDetail} />
-		<div class="d-flex flex-wrap gap-3 m-3 justify-content-center">
+		<!-- Players seen or found so far -->
+		<nav class="d-flex flex-wrap gap-2">
 			{#each detail.players as player (player.id)}
-				<PlayerCard {player} selected={page.params.id === String(player.id)} />
+				{const current = $derived(page.params.id === String(player.id))}
+				<a
+					class={['btn btn-quiet btn-sm rounded-pill', { active: current }]}
+					aria-current={current ? 'page' : undefined}
+					href="/players/{player.id}"
+					data-sveltekit-noscroll>{player.getNameFormatted()}</a
+				>
 			{/each}
-		</div>
+		</nav>
 	</div>
 	{@render children()}
 </div>

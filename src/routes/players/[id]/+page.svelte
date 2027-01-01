@@ -19,11 +19,9 @@
 {#await loading}
 	<Spinner />
 {:then player}
-	<div class="main-div">
-		{#key player.id}
-			<PlayerDetails {player} />
-		{/key}
-	</div>
+	{#key player.id}
+		<PlayerDetails {player} />
+	{/key}
 {:catch}
 	<div class="main-div">
 		<p class="text-danger m-0">{t('playerNotFound')}</p>

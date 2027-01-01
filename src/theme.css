@@ -1,0 +1,74 @@
+/* Colours and shapes of the site. Bootstrap reads the --bs-* variables; change them here to restyle it. */
+:root,
+[data-bs-theme='light'] {
+	--bs-body-bg: #f5f6f8;
+	--bs-body-bg-rgb: 245, 246, 248;
+	--bs-body-color: #111827;
+	--bs-secondary-color: #5b6472;
+	--bs-tertiary-bg: #eef0f4;
+	--bs-border-color: #e4e7ec;
+	--bs-emphasis-color: #111827;
+	--bs-primary: #2456d6;
+	--bs-primary-rgb: 36, 86, 214;
+	--bs-link-color: #2456d6;
+	--bs-link-color-rgb: 36, 86, 214;
+	--app-card: #ffffff;
+	--app-accent: #2456d6;
+	--app-accent-hover: #1c45ad;
+	--app-on-accent: #ffffff;
+	--app-accent-soft: #e8eefc;
+}
+
+[data-bs-theme='dark'] {
+	--bs-body-bg: #0f1218;
+	--bs-body-bg-rgb: 15, 18, 24;
+	--bs-body-color: #eef1f6;
+	--bs-secondary-color: #a4adbb;
+	--bs-tertiary-bg: #222833;
+	--bs-border-color: #2a313d;
+	--bs-emphasis-color: #ffffff;
+	--bs-primary: #7aa2ff;
+	--bs-primary-rgb: 122, 162, 255;
+	--bs-link-color: #7aa2ff;
+	--bs-link-color-rgb: 122, 162, 255;
+	--app-card: #181d26;
+	--app-accent: #7aa2ff;
+	--app-accent-hover: #9bbaff;
+	--app-on-accent: #0f1218;
+	--app-accent-soft: #222c45;
+}
+
+:root {
+	--bs-body-font-family: 'Inter Variable', system-ui, sans-serif;
+	--bs-border-radius: 8px;
+}
+
+/* Bootstrap buttons have their own variables */
+.btn-primary {
+	--bs-btn-bg: var(--app-accent);
+	--bs-btn-border-color: var(--app-accent);
+	--bs-btn-color: var(--app-on-accent);
+	--bs-btn-hover-bg: var(--app-accent-hover);
+	--bs-btn-hover-border-color: var(--app-accent-hover);
+	--bs-btn-hover-color: var(--app-on-accent);
+	--bs-btn-active-bg: var(--app-accent-hover);
+	--bs-btn-active-border-color: var(--app-accent-hover);
+	--bs-btn-active-color: var(--app-on-accent);
+	--bs-btn-disabled-bg: var(--bs-tertiary-bg);
+	--bs-btn-disabled-border-color: var(--bs-border-color);
+	--bs-btn-disabled-color: var(--bs-secondary-color);
+}
+
+/* Quiet button, also used for on/off filters */
+.btn-quiet {
+	--bs-btn-color: var(--bs-body-color);
+	--bs-btn-border-color: var(--bs-border-color);
+	--bs-btn-hover-color: var(--bs-body-color);
+	--bs-btn-hover-bg: var(--bs-tertiary-bg);
+	--bs-btn-hover-border-color: var(--bs-border-color);
+	--bs-btn-active-color: var(--app-accent);
+	--bs-btn-active-bg: var(--app-accent-soft);
+	--bs-btn-active-border-color: var(--app-accent);
+	--bs-btn-disabled-color: var(--bs-secondary-color);
+	--bs-btn-disabled-border-color: var(--bs-border-color);
+}

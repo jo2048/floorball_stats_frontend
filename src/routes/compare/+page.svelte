@@ -99,12 +99,13 @@
 	);
 </script>
 
-<div class="main-div container-fluid m-3">
+<div class="page">
+<div class="main-div">
 	<h5>{t('searchByTeam')}</h5>
 	<div class="row g-2 align-items-end">
 		<TeamSelect id="compare" seasonId={season.id} bind:clubId={compare.clubId} bind:teamId={compare.teamId} />
 		<div class="col-xl-3">
-			<button type="button" class="btn btn-success" disabled={compare.teamId == null || comparedTeams.has(compare.teamId)} onclick={add}>
+			<button type="button" class="btn btn-primary" disabled={compare.teamId == null || comparedTeams.has(compare.teamId)} onclick={add}>
 				{t('addTeam')}
 			</button>
 		</div>
@@ -112,7 +113,7 @@
 
 	<div class="d-flex flex-wrap gap-2 m-3 justify-content-center">
 		{#each teams as { team, color } (team.id)}
-			<span class="badge d-flex align-items-center p-1 pe-2 text-success-emphasis bg-success-subtle border border-success-subtle rounded-pill">
+			<span class="badge d-flex align-items-center p-1 pe-2 text-body border bg-body-tertiary rounded-pill">
 				<input
 					type="color"
 					value={color}
@@ -151,7 +152,7 @@
 		</div>
 		<div>
 			<input type="checkbox" class="btn-check" id="compare-ratios" bind:checked={compare.ratios} disabled={!canDivide} />
-			<label class="btn btn-outline-success" for="compare-ratios">{t('ratios')}</label>
+			<label class="btn btn-quiet" for="compare-ratios">{t('ratios')}</label>
 		</div>
 	</div>
 
@@ -198,4 +199,5 @@
 	{:catch}
 		<p class="text-danger">{t('serverError')}</p>
 	{/await}
+</div>
 </div>

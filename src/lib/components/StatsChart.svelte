@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ChartConfiguration } from 'chart.js/auto';
-	import { chart, roundNumber } from '#lib/charts.svelte.ts';
+	import { chart, LABEL_INSIDE, roundNumber } from '#lib/charts.svelte.ts';
 	import { COLORS, type StatKey } from '#lib/config.ts';
 	import { GameCollection, type Stats } from '#lib/model/game.ts';
 	import type { Player } from '#lib/model/player.ts';
@@ -72,16 +72,30 @@
 			},
 			options: {
 				responsive: true,
+				// The height is set by the container, so that wide charts do not grow taller
+				maintainAspectRatio: false,
 				scales: {
 					x: { stacked, ticks: { font: { weight: 'bold' } } },
-					y: { stacked, beginAtZero: true }
+					// room above the highest bar for its value
+					y: { stacked, beginAtZero: true, grace: stacked ? 0 : '8%' }
 				},
 				plugins: {
 					title: { display: true, text: title },
-					datalabels: { formatter: (v: number) => (v === 0 ? '' : roundNumber(v).toString()) }
+					datalabels: {
+						formatter: (v: number) => (v === 0 ? '' : roundNumber(v).toString()),
+						// hides the values which would overlap
+						display: 'auto',
+						...(stacked ? LABEL_INSIDE : { anchor: 'end', align: 'top', offset: 0, font: { weight: 'bold', size: 13 } })
+					}
 				}
 			}
 		};
+	}
+
+	/** Width under which bars get too thin: past it, the chart scrolls horizontally */
+	function minWidth({ data }: ChartConfiguration<any>) {
+		const barsPerGroup = settings.mode === 'wonTieLost' ? 1 : data.datasets.length;
+		return 60 + (data.labels?.length ?? 0) * (barsPerGroup * 24 + 24);
 	}
 
 	function toggleSeasonFilter(collections: GameCollection[]) {
@@ -92,28 +106,28 @@
 <div class="d-flex flex-wrap gap-2 m-3">
 	<div class="btn-group" role="group">
 		<input type="radio" class="btn-check" id="{id}-stats" value="stats" bind:group={settings.mode} />
-		<label class="btn btn-outline-primary" for="{id}-stats">{t('stats')}</label>
+		<label class="btn btn-quiet" for="{id}-stats">{t('stats')}</label>
 		<input type="radio" class="btn-check" id="{id}-wtl" value="wonTieLost" bind:group={settings.mode} />
-		<label class="btn btn-outline-primary" for="{id}-wtl">{t('wonTieLost')}</label>
+		<label class="btn btn-quiet" for="{id}-wtl">{t('wonTieLost')}</label>
 	</div>
 	<div class="btn-group" role="group">
 		<input type="checkbox" class="btn-check" id="{id}-ratios" bind:checked={settings.ratios} />
-		<label class="btn btn-outline-success" for="{id}-ratios">{t('ratios')}</label>
+		<label class="btn btn-quiet" for="{id}-ratios">{t('ratios')}</label>
 	</div>
 	{#if settings.mode === 'stats'}
 		<div class="btn-group flex-wrap" role="group">
 			{#each statKeys as key (key)}
 				<input type="checkbox" class="btn-check" id="{id}-{key}" bind:checked={settings.shown[key]} />
-				<label class="btn btn-outline-success" for="{id}-{key}">{t(key)}</label>
+				<label class="btn btn-quiet" for="{id}-{key}">{t(key)}</label>
 			{/each}
 		</div>
 	{/if}
 	{#if single}
 		<div class="btn-group" role="group">
 			<input type="radio" class="btn-check" id="{id}-season" value="SEASON" bind:group={settings.grouping} />
-			<label class="btn btn-outline-primary" for="{id}-season">{t('groupSeason')}</label>
+			<label class="btn btn-quiet" for="{id}-season">{t('groupSeason')}</label>
 			<input type="radio" class="btn-check" id="{id}-tournament" value="TOURNAMENT" bind:group={settings.grouping} />
-			<label class="btn btn-outline-primary" for="{id}-tournament">{t('groupTournament')}</label>
+			<label class="btn btn-quiet" for="{id}-tournament">{t('groupTournament')}</label>
 		</div>
 	{/if}
 	{#if !single}
@@ -126,7 +140,7 @@
 					bind:checked={settings.filterSeason}
 					onchange={() => toggleSeasonFilter(collections)}
 				/>
-				<label class="btn btn-outline-success" for="{id}-filter">{t('filterSeason')}</label>
+				<label class="btn btn-quiet" for="{id}-filter">{t('filterSeason')}</label>
 				{#if settings.filterSeason}
 					<select class="form-select w-auto" bind:value={settings.seasonId}>
 						{#each seasonsOf(collections) as season (season.id)}
@@ -142,5 +156,9 @@
 {#await loading}
 	<Spinner />
 {:then collections}
-	<div class="p-2"><canvas {@attach chart(() => config(collections))}></canvas></div>
+	<div class="chart-scroll p-2">
+		<div class="chart-box" style:min-width="{minWidth(config(collections))}px">
+			<canvas {@attach chart(() => config(collections))}></canvas>
+		</div>
+	</div>
 {/await}

@@ -1,13 +1,59 @@
+.page {
+  width: 94%;
+  max-width: 1800px;
+  margin: 12px 0 24px;
+}
 
 .main-div {
-  background-color: lightsteelblue;
-  padding: 10px;
-  margin: 10px;
-  border-radius: 10px;
+  background-color: var(--app-card);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+
+.main-div h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.main-div h5 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.app-nav {
+  background-color: var(--app-card);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.app-nav .nav-link.active {
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+.player-card {
+  background-color: var(--app-card);
+  border-radius: 12px;
+}
+
+.player-card.selected {
+  border-color: var(--app-accent);
+  background-color: var(--app-accent-soft);
+  box-shadow: 0 0 0 1px var(--app-accent);
 }
 
 canvas {
   max-height: 600px;
+}
+
+.chart-scroll {
+  overflow-x: auto;
+}
+
+.chart-box {
+  position: relative;
+  height: 460px;
 }
 
 .scale-on-hover {
@@ -28,10 +74,10 @@ canvas {
 }
 
 .chart-container {
-  background-color: white;
-  border-radius: 10px;
+  background-color: var(--app-card);
+  border-radius: 12px;
   position: relative;
-  border: solid 2px;
+  border: 1px solid var(--bs-border-color);
 } 
 
 .modal-body {
@@ -60,7 +106,7 @@ summary {
 }
 
 details[open] summary {
-  border-bottom: 1px solid #aaa;
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 details[open] .chevron {

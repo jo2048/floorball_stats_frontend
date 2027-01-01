@@ -38,15 +38,19 @@ export type StatKey =
 	| 'gamesPlayed' | 'goals' | 'assists' | 'faults'
 	| 'won' | 'tie' | 'lost' | 'goalsNotInvolved';
 
+// Mid tones, readable on both the light and the dark theme
 const COLORS: Record<StatKey, string> = {
-	gamesPlayed: 'rgba(54, 162, 235, 0.5)',
-	goals: 'rgba(7, 130, 7, 0.5)',
-	assists: 'rgba(230, 197, 12, 0.5)',
-	faults: 'rgba(236, 2, 2, 0.5)',
-	won: 'rgba(7, 130, 7, 0.5)',
-	lost: 'rgba(236, 10, 10, 0.5)',
-	tie: 'rgba(54, 162, 235, 0.5)',
-	goalsNotInvolved: 'rgba(54, 162, 235, 0.5)'
+	gamesPlayed: '#4c7ef0',
+	goals: '#14a394',
+	assists: '#e08a1e',
+	faults: '#e5484d',
+	won: '#14a394',
+	lost: '#e5484d',
+	tie: '#8b95a7',
+	goalsNotInvolved: '#8b95a7'
 };
 
-export { Config, COLORS };
+// For charts with one colour per entry. Chart.js cannot pick them itself once the theme changes its default colours
+const PALETTE = ['#4c7ef0', '#14a394', '#e08a1e', '#e5484d', '#8e63ce', '#d6649b', '#5aa832', '#2aa7c9', '#b8860b', '#8b95a7'];
+
+export { Config, COLORS, PALETTE };
