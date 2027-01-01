@@ -1,5 +1,5 @@
-import { readJson } from "./encoding.js";
-import { Config } from "../config.js";
+import { CACHE_CONFIG } from "../cache.config.ts";
+import { apiRequest, forSeason } from "./api.ts";
 import { getOrFetchData } from "./cache.js";
 import { ClubRegistry } from "./club.js";
 import { Team } from "./team.js";
@@ -47,13 +47,8 @@ class Season {
   }
 
   static async init() {
-    const url = Config.getInstance().baseUrl + "public_season_getall.php";
     try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Response status: ${response.status}`);
-      }
-      const json = await readJson(response);
+      const json = await apiRequest("public_season_getall.php", null, CACHE_CONFIG.durations.seasonList);
       this.seasonsCache = new Map(json.map((seasonData: any) => [seasonData.id, new Season(seasonData.id, seasonData.name)]))
     } catch (error: any) {
       console.error(error.message);
@@ -77,17 +72,9 @@ class Season {
   }
 
   static async #fetchClubs(seasonId: number): Promise<[number, Array<Club> | null]> {
-    const url = Config.getInstance().baseUrl + "public_clubs_getall.php";
-    const payload = { seasonid: seasonId };
     try {
-      const response = await fetch (url, {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      if (!response.ok) {
-          throw new Error(`Response status: ${response.status} for clubs for season= ${seasonId}`);
-      }
-      const json = await readJson(response);
+      const json = await apiRequest("public_clubs_getall.php", { seasonid: seasonId },
+        (_, storedAt) => forSeason(Season.getSeasonById(Number(seasonId)), storedAt));
       return [200, json.map((e: any) => ClubRegistry.getOrRegisterClub(e))]
     } catch (error: any) {
       console.error(`Error: ${error.message}`);
@@ -105,18 +92,10 @@ class Season {
   }
 
   static async #fetchTeamsBySeasonAndClub(seasonId: number, clubId: number): Promise<[number, Array<Team>]> {
-    const url = Config.getInstance().baseUrl + "public_teams_byclubbyseason.php"
-    const payload = { seasonid: seasonId, clubid: clubId };
     try {
-      const response = await fetch (url, {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      if (!response.ok) {
-          throw new Error(`Response status: ${response.status}`);
-      }
-      const json = await readJson(response);
-      return [response.status, json.map((e: any) => new Team(e.id, e.category, e.clubid, e.name))];
+      const json = await apiRequest("public_teams_byclubbyseason.php", { seasonid: seasonId, clubid: clubId },
+        (_, storedAt) => forSeason(Season.getSeasonById(Number(seasonId)), storedAt));
+      return [200, json.map((e: any) => new Team(e.id, e.category, e.clubid, e.name))];
     } catch (error: any) {
       console.error(`Error: ${error.message}`);
       return [500, null];

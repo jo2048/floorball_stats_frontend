@@ -1,57 +1,27 @@
-import { readJson } from "./encoding.js";
-import { Config } from "../config.js";
+import { CACHE_CONFIG } from "../cache.config.ts";
+import { apiRequest, forSeason } from "./api.ts";
+import type { PlayerGame } from "./game.js";
 
-async function searchPlayerByName(playerName: string) {
-  const url = Config.getInstance().baseUrl + "public_players_get.php";
-  const payload = { text: playerName, command: "search" };
+const { currentSeason } = CACHE_CONFIG.durations;
+
+async function playersRequest(payload: object, isValid?: (data: any) => boolean): Promise<[number, any]> {
   try {
-    const response = await fetch(url, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      throw new Error(
-        `Response status: ${response.status} for playerId= ${playerName}`
-      );
-    }
-    const json = await readJson(response);
-    for (const player of json) {
-      delete player.list_logo;
-      delete player.clublogo;
-      delete player.photo;
-    }
-    return [response.status, json];
+    return [200, await apiRequest("public_players_get.php", payload, currentSeason, isValid)];
   } catch (error: any) {
     console.error(`Error fetching player data: ${error.message}`);
     return [500, null];
   }
+}
+
+function searchPlayerByName(playerName: string) {
+  return playersRequest({ text: playerName, command: "search" });
 }
 
 // command = get or match
-async function fetchPlayerData(playerId: number, command: string) {
-  const url = Config.getInstance().baseUrl + "public_players_get.php";
-  const payload = { id: playerId, command: command };
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      throw new Error(
-        `Response status: ${response.status} for playerId= ${playerId}`
-      );
-    }
-    const json = await readJson(response);
-    delete json.list_logo;
-    delete json.clublogo;
-    delete json.photo;
-    return [response.status, json];
-  } catch (error: any) {
-    console.error(`Error fetching player data: ${error.message}`);
-    return [500, null];
-  }
+function fetchPlayerData(playerId: number, command: string) {
+  const isValid = command === "get" ? (data: any) => !!data?.id : (data: any) => Array.isArray(data?.list_match);
+  return playersRequest({ id: playerId, command: command }, isValid);
 }
-
 
 
 const teamPlayersCache: Map<number, any> = new Map()
@@ -64,51 +34,9 @@ async function getTeamPlayers(teamId: number): Promise<any> {
   return teamPlayersCache.get(teamId)
 }
 
-async function fetchTeamPlayers(teamId: number): Promise<[number, any]> {
-  const url = Config.getInstance().baseUrl + "public_players_get.php";
-  const payload = { id: teamId, command: "team" };
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      throw new Error(
-        `Response status: ${response.status} for teamId= ${teamId}`
-      );
-    }
-    const json = await readJson(response);
-    delete json.list_logo;
-    delete json.clublogo;
-    delete json.photo;
-    return [response.status, json];
-  } catch (error: any) {
-    console.error(`Error fetching player data: ${error.message}`);
-    return [500, null];
-  }
+function fetchTeamPlayers(teamId: number) {
+  return playersRequest({ id: teamId, command: "team" });
 }
-
-async function fetchGamePlayers(gameId: number): Promise<[number, Array<GetGamePlayersResult>]> {
-  const url = Config.getInstance().baseUrl + "public_mt_match_get.php";
-  const payload = { id: gameId, command: "player", old: true };
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      throw new Error(
-        `Response status: ${response.status} for gameId = ${gameId}`
-      );
-    }
-    const json = await readJson(response);
-    return [response.status, json];
-  } catch (error: any) {
-    console.error(`Error fetching player data: ${error.message}`);
-    return [500, null];
-  }
-}
-
 
 interface GetGamePlayersResult {
   "assist": number,
@@ -140,17 +68,22 @@ function gamePlayerResultToGameParticipation(gamePlayerResult: GetGamePlayersRes
   }
 }
 
-const gameParticipationCache: Map<number, Array<GameParticipation>> = new Map()
-
-async function getGamePlayersFilteredByTeam(gameId: number, playerId:number, sameTeam=true) {
-  if (!gameParticipationCache.has(gameId)) {
-    const data = await fetchGamePlayers(gameId)
-    const playerArray = data[1].map(gamePlayerResultToGameParticipation)
-    gameParticipationCache.set(gameId, playerArray)
+/** Ids of the players who were with (or against) the player in a game, or null if the lineup is unavailable */
+async function getGamePlayersFilteredByTeam(game: PlayerGame, playerId: number, sameTeam = true): Promise<number[] | null> {
+  try {
+    const lineup: Array<GetGamePlayersResult> = await apiRequest(
+      "public_mt_match_get.php",
+      { id: game.id, command: "player", old: true },
+      (_, storedAt) => forSeason(game.getSeason(), storedAt)
+    );
+    const participations = lineup.map(gamePlayerResultToGameParticipation);
+    const teamId = participations.find(p => p.playerId == playerId)?.teamId;
+    if (teamId === undefined) return null;
+    return participations.filter(p => sameTeam ? p.teamId == teamId : p.teamId != teamId).map(p => p.playerId);
+  } catch (error: any) {
+    console.error(`Error fetching lineup: ${error.message}`);
+    return null;
   }
-  const participationArray = gameParticipationCache.get(gameId)
-  const teamId = participationArray.find(p => p.playerId == playerId).teamId
-  return participationArray.filter(p => sameTeam ? p.teamId == teamId : p.teamId != teamId).map(p => p.playerId)
 }
 
 export { searchPlayerByName, fetchPlayerData, getTeamPlayers, getGamePlayersFilteredByTeam };

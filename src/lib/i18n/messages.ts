@@ -70,6 +70,7 @@ export const en = {
 	evolution: 'Progress',
 	tableView: 'List view',
 	chartView: 'Chart view',
+	lineupsMissing: 'Matches without an available lineup: {n}. This list is incomplete.',
 	loading: 'Loading...',
 	serverError: 'Server error',
 	serverErrorDetail: 'Server error: can not retrieve data for {subject}'
@@ -149,6 +150,7 @@ export const fr: Record<MessageKey, string> = {
 	evolution: 'Évolution',
 	tableView: 'Vue en liste',
 	chartView: 'Vue en graphique',
+	lineupsMissing: 'Matchs sans composition disponible : {n}. Cette liste est incomplète.',
 	loading: 'Chargement...',
 	serverError: 'Erreur du serveur',
 	serverErrorDetail: 'Erreur du serveur : impossible de récupérer les données de {subject}'
@@ -226,6 +228,7 @@ export const nl: Record<MessageKey, string> = {
 	evolution: 'Evolutie',
 	tableView: 'Lijstweergave',
 	chartView: 'Grafiekweergave',
+	lineupsMissing: 'Wedstrijden zonder beschikbare opstelling: {n}. Deze lijst is onvolledig.',
 	loading: 'Laden...',
 	serverError: 'Serverfout',
 	serverErrorDetail: 'Serverfout: kan de gegevens van {subject} niet ophalen'

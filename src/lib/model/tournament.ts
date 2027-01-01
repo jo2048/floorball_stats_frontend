@@ -1,5 +1,4 @@
-import { readJson } from "./encoding.js";
-import { Config } from "../config.js";
+import { apiRequest, forSeason } from "./api.ts";
 import { getOrFetchData } from "./cache.js";
 import { Season } from "./season.js";
 
@@ -29,19 +28,12 @@ class Tournament {
 }
 
 async function fetchTournament(tournamentId: number): Promise<[number, Tournament]> {
-  const url = Config.getInstance().baseUrl + "public_tournament_get.php";
-  const payload = { id: tournamentId, command: "get" };
   try {
-    const response = await fetch (url, {
-      method: "POST",
-      body: JSON.stringify(payload)
-    });
-    if (!response.ok) {
-      throw new Error(`Response status: ${response.status} for tournamentId= ${tournamentId}`);
-    }
-    const data = await readJson(response);
+    const data = await apiRequest("public_tournament_get.php", { id: tournamentId, command: "get" },
+      (tournament, storedAt) => forSeason(Season.getSeasonById(tournament.season_id), storedAt),
+      (tournament) => !!tournament?.name);
     const season = await Season.getSeasonById(data["season_id"]);
-    return [response.status, new Tournament(tournamentId, data["name"], season, data["division"])];
+    return [200, new Tournament(tournamentId, data["name"], season, data["division"])];
   } catch (error) {
     console.error(`Error fetching tournament data: ${error.message}`);
     return [500, null];

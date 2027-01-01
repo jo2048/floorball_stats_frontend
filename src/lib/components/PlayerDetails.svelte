@@ -31,18 +31,20 @@
 	/** The teammates present in more than 20 % of the games, most frequent first */
 	async function teammates(collection: GameCollection) {
 		const threshold = Math.round(collection.computeStats().gamesPlayed * 0.2);
-		const perGame = await Promise.all(collection.games.map((g) => getGamePlayersFilteredByTeam(g.id, player.id)));
+		const perGame = await Promise.all(collection.games.map((g) => getGamePlayersFilteredByTeam(g, player.id)));
 		const count = new Map<number, number>();
-		for (const id of perGame.flat()) count.set(id, (count.get(id) ?? 0) + 1);
+		const missing = perGame.filter((ids) => ids === null).length;
+		for (const id of perGame.flatMap((ids) => ids ?? [])) count.set(id, (count.get(id) ?? 0) + 1);
 		const top = [...count]
 			.filter(([id, n]) => id !== player.id && n > threshold)
 			.sort(([, a], [, b]) => b - a);
-		return Promise.all(
+		const mates = await Promise.all(
 			top.map(async ([id, n]) => ({ label: (await Player.getPlayerById(id)).name, value: n, href: `/players/${id}` }))
 		);
+		return { mates, missing };
 	}
 
-	type Mate = Awaited<ReturnType<typeof teammates>>[number];
+	type Mate = Awaited<ReturnType<typeof teammates>>['mates'][number];
 
 	const teammatesChart = (mates: Mate[]) => ({
 		type: 'polarArea' as const,
@@ -124,7 +126,10 @@
 		<div class={listViews.teammates === 'chart' ? 'col-12' : 'col-lg-6'}>
 			{#await teammates(collection)}
 				<Spinner />
-			{:then mates}
+			{:then { mates, missing }}
+				{#if missing}
+					<p class="alert alert-warning py-2">{t('lineupsMissing', { n: missing })}</p>
+				{/if}
 				<RankedBars
 					id="teammates"
 					title={t('teammates')}
