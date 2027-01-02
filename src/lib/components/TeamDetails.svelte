@@ -9,6 +9,7 @@
 	import { byOpponent, byPeriod, isHome, opponentId, opponentName, record, teamGames } from '#lib/model/team_stats.ts';
 	import { listViews, teamChartChoices, teamView } from '#lib/state/views.svelte.ts';
 	import { i18n, t } from '#lib/i18n/index.svelte.ts';
+	import PlayerPill from './PlayerPill.svelte';
 	import RankedBars from './RankedBars.svelte';
 	import StatsChart from './StatsChart.svelte';
 
@@ -35,7 +36,7 @@
 
 	const allSeasons = $derived(collections.map(forTeam));
 	const filtered = $derived(allSeasons.map((c) => c.filterOnSeason(season)));
-	// The chart is the one of the home view: it counts all the games of the players, for any team
+	// This chart counts all the games of the players, for any team
 	const players = $derived(collections.map((c) => c.player));
 
 	// Another team or season: back to the default, the chart of the tournament the team is playing
@@ -167,22 +168,9 @@
 	<div class="main-div">
 		<h5>{t('teamPlayers')}</h5>
 		<StatsChart {players} choices={teamChartChoices} settings={teamView.settings} id="team-chart" />
-		<!-- The name adds or removes the player from the chart, the icon opens the player page -->
 		<div class="d-flex flex-wrap gap-2 mt-2">
 			{#each pills as { player, shown } (player.id)}
-				<div class="btn-group" role="group" aria-label={player.name}>
-					<button type="button" class={['btn btn-quiet btn-sm rounded-start-pill ps-3', { active: shown }]} aria-pressed={shown} onclick={() => teamChartChoices.set(player.id, !shown)}>
-						{player.name}
-					</button>
-					<a
-						class="btn btn-quiet btn-sm rounded-end-pill"
-						href="/players/{player.id}"
-						title={t('viewDetails', { name: player.name })}
-						aria-label={t('viewDetails', { name: player.name })}
-					>
-						<i class="bi bi-box-arrow-up-right"></i>
-					</a>
-				</div>
+				<PlayerPill {player} {shown} ontoggle={() => teamChartChoices.set(player.id, !shown)} />
 			{/each}
 		</div>
 	</div>

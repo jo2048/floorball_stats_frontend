@@ -18,14 +18,13 @@
 	let menuOpen = $state(false);
 
 	const links = [
-		{ href: '/', label: 'home' },
 		{ href: '/teams', label: 'team' },
 		{ href: '/players', label: 'players' },
 		{ href: '/compare', label: 'compare' }
 	] as const;
 
 	const isActive = (href: string) =>
-		page.url.pathname === href || (href !== '/' && page.url.pathname.startsWith(href + '/'));
+		page.url.pathname === href || page.url.pathname.startsWith(href + '/');
 
 	$effect(() => {
 		document.documentElement.lang = i18n.locale;

@@ -4,16 +4,6 @@ import type { Player } from '../model/player';
 import type { Team } from '../model/team';
 import type { MetricKey } from '../model/metrics';
 
-/** Home: players of the selection block */
-export const pool = new SvelteMap<number, Player>();
-export const selectedIds = new SvelteSet<number>();
-
-export function addToPool(player: Player) {
-	if (pool.has(player.id)) return;
-	pool.set(player.id, player);
-	selectedIds.add(player.id);
-}
-
 export interface ChartSettings {
 	mode: 'stats' | 'wonTieLost';
 	ratios: boolean;
@@ -36,20 +26,6 @@ export function defaultSettings(): ChartSettings {
 		seasonId: null
 	};
 }
-
-export interface ChartEntry {
-	id: number;
-	players: Player[];
-	settings: ChartSettings;
-}
-
-export const home = $state({
-	seasonId: null as number | null,
-	clubId: null as number | null,
-	teamId: null as number | null,
-	nextChartId: 1
-});
-export const charts = $state<ChartEntry[]>([]);
 
 /** Players view */
 export type ListView = 'table' | 'chart';
@@ -88,9 +64,15 @@ export const compare = $state({
 	x: 'age' as MetricKey,
 	y: 'gamesPlayed' as MetricKey,
 	ratios: false,
-	/** null for all seasons */
-	seasonId: null as number | null
+	/** Season of the scatter chart, null for all seasons */
+	seasonId: null as number | null,
+	/** Settings of the bar chart */
+	settings: { ...defaultSettings(), filter: 'season' } as ChartSettings
 });
+/** Players of the pool who are on the bar chart */
+export const compareSelected = new SvelteSet<number>();
+/** Players added to the pool by their name */
+export const compareExtras = new SvelteMap<number, Player>();
 export const comparedTeams = new SvelteMap<number, { team: Team; color: string }>();
 
 export function addToDetail(player: Player) {

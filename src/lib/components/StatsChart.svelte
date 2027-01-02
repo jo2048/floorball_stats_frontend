@@ -16,9 +16,11 @@
 		id: string;
 		/** Players added to or taken out of the chart by the user */
 		choices?: ReadonlyMap<number, boolean>;
+		/** Compares players even if there is only one, instead of showing the seasons of that one */
+		multiple?: boolean;
 	}
 
-	let { players, settings, id, choices }: Props = $props();
+	let { players, settings, id, choices, multiple = false }: Props = $props();
 
 	// Width of a bar and space between groups under which the chart scrolls, for small screens.
 	// With these values, 20 players or seasons with 4 statistics need 1140 px.
@@ -32,7 +34,7 @@
 		return bars > 0 && (0.7 * chart.chartArea.width) / bars < 16;
 	}
 
-	const single = $derived(players.length === 1);
+	const single = $derived(players.length === 1 && !multiple);
 	const loading = $derived(Promise.all(players.map((p) => GameCollection.loadPlayerGameCollection(p))));
 
 	const values: Record<StatKey, (s: Stats) => number> = {

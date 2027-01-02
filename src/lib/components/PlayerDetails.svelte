@@ -5,7 +5,7 @@
 	import { getGamePlayersFilteredByTeam } from '#lib/model/fetch_player_data.ts';
 	import { GameCollection } from '#lib/model/game.ts';
 	import { Player } from '#lib/model/player.ts';
-	import { addToPool, detail, listViews, pool } from '#lib/state/views.svelte.ts';
+	import { compareExtras, compareSelected, detail, listViews } from '#lib/state/views.svelte.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import RankedBars from './RankedBars.svelte';
 	import Spinner from './Spinner.svelte';
@@ -13,6 +13,7 @@
 
 	const MAX_TEAMMATES = 8;
 	const MAX_HALLS = 6;
+	const MAX_COMPARED = 20;
 
 	let { player }: { player: Player } = $props();
 
@@ -27,6 +28,14 @@
 			.slice(0, 2)
 			.join('')
 	);
+
+	const compared = $derived(compareExtras.has(player.id) || compareSelected.has(player.id));
+
+	/** Puts the player in the pool of the compare view, and on its chart if there is room */
+	function addToComparison() {
+		compareExtras.set(player.id, player);
+		if (compareSelected.size < MAX_COMPARED) compareSelected.add(player.id);
+	}
 
 	/** The teammates present in more than 20 % of the games, most frequent first */
 	async function teammates(collection: GameCollection) {
@@ -87,8 +96,8 @@
 		<h1 class="h3 fw-bold m-0">{player.getNameFormatted()}</h1>
 		<div class="text-body-secondary">{club ? `${club.name} · ` : ''}{age}</div>
 	</div>
-	<button type="button" class="btn btn-primary" disabled={pool.has(player.id)} onclick={() => addToPool(player)}>
-		{t(pool.has(player.id) ? 'inSelection' : 'addToSelection')}
+	<button type="button" class="btn btn-primary" disabled={compared} onclick={addToComparison}>
+		{t(compared ? 'inSelection' : 'addToSelection')}
 	</button>
 </div>
 

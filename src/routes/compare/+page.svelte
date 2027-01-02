@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { SvelteMap } from 'svelte/reactivity';
 	import { chart, roundNumber } from '#lib/charts.svelte.ts';
+	import ComparePool from '#lib/components/ComparePool.svelte';
 	import TeamSelect from '#lib/components/TeamSelect.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { getTeamPlayers } from '#lib/model/fetch_player_data.ts';
@@ -9,11 +10,12 @@
 	import { Season } from '#lib/model/season.ts';
 	import { Team } from '#lib/model/team.ts';
 	import { METRICS, metricValue, type MetricKey, type PlayerStats } from '#lib/model/metrics.ts';
-	import { compare, comparedTeams } from '#lib/state/views.svelte.ts';
+	import { compare, compareExtras, comparedTeams } from '#lib/state/views.svelte.ts';
 	import { reportError } from '#lib/state/errors.svelte.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
 
 	const season = Season.getCurrentSeason() ?? Season.getSeasonsSorted()[0];
+	compare.settings.seasonId ??= season.id;
 	const year = 365.25 * 24 * 60 * 60 * 1000;
 
 	function add() {
@@ -23,6 +25,7 @@
 	}
 
 	interface TeamPlayer {
+		player: Player;
 		name: string;
 		age: number;
 		games: GameCollection;
@@ -43,6 +46,7 @@
 			players
 				.filter((p) => p.getAge() <= 100)
 				.map(async (p) => ({
+					player: p,
 					name: p.getNameFormatted(),
 					age: (Date.now() - p.birthdate.getTime()) / year,
 					games: await GameCollection.loadPlayerGameCollection(p)
@@ -88,6 +92,20 @@
 	}
 
 	const teams = $derived([...comparedTeams.values()]);
+	/** Games of the players added to the pool by their name */
+	const extras = $derived(Promise.all([...compareExtras.values()].map((p) => GameCollection.loadPlayerGameCollection(p))));
+
+	function poolGroups(results: { team: Team; color: string; list?: TeamPlayer[] }[], others: GameCollection[]) {
+		return [
+			...results.map(({ team, color, list }) => ({
+				teamId: team.id as number | null,
+				name: team.getNameFormatted(),
+				color,
+				collections: (list ?? []).map((p) => p.games)
+			})),
+			{ teamId: null as number | null, name: t('addedByName'), color: undefined, collections: others }
+		];
+	}
 	const loading = $derived(
 		Promise.all(
 			teams.map(async ({ team, color }) => {
@@ -200,4 +218,12 @@
 		<p class="text-danger">{t('serverError')}</p>
 	{/await}
 </div>
+
+{#await Promise.all([loading, extras])}
+	<Spinner />
+{:then [results, others]}
+	<ComparePool groups={poolGroups(results, others)} />
+{:catch}
+	<p class="text-danger">{t('serverError')}</p>
+{/await}
 </div>
