@@ -3,8 +3,8 @@
 	import { LABEL_INSIDE, roundNumber } from '#lib/charts.svelte.ts';
 	import { PALETTE } from '#lib/config.ts';
 	import { ClubRegistry } from '#lib/model/club.ts';
-	import { GameCollection } from '#lib/model/game.ts';
-	import type { Season } from '#lib/model/season.ts';
+	import { chartOrder, GameCollection } from '#lib/model/game.ts';
+	import { Season } from '#lib/model/season.ts';
 	import { byOpponent, byPeriod, isHome, opponentName, record, teamGames } from '#lib/model/team_stats.ts';
 	import { hiddenTeamPlayers, listViews, teamView } from '#lib/state/views.svelte.ts';
 	import { i18n, t } from '#lib/i18n/index.svelte.ts';
@@ -32,11 +32,10 @@
 			collection.games.filter((g) => g.isPlayed && g.playerTeamId === teamId)
 		);
 
-	// The page shows one season; the chart has its own filter, which can be removed
 	const allSeasons = $derived(collections.map(forTeam));
 	const filtered = $derived(allSeasons.map((c) => c.filterOnSeason(season)));
-	const members = $derived(allSeasons.filter((c) => c.games.length));
-	const players = $derived(members.map((c) => c.player));
+	// The chart is the one of the home view: it counts all the games of the players, for any team
+	const players = $derived(collections.map((c) => c.player));
 
 	// Another team or season: back to the default, which is the chart of that season with everybody
 	untrack(() => {
@@ -48,13 +47,12 @@
 		hiddenTeamPlayers.clear();
 	});
 
-	/** Players who can be put on the chart with its current season filter */
-	const pills = $derived(
-		members
-			.filter((c) => !teamView.settings.filterSeason || c.games.some((g) => g.getSeason()?.id === teamView.settings.seasonId))
-			.map((c) => c.player)
-			.sort((a, b) => a.name.localeCompare(b.name))
-	);
+	/** The players in the order of the chart, including those taken out of it */
+	const pills = $derived.by(() => {
+		const { filterSeason, seasonId } = teamView.settings;
+		const chartSeason = filterSeason && seasonId !== null ? Season.getSeasonById(seasonId) : undefined;
+		return chartOrder(chartSeason ? collections.map((c) => c.filterOnSeason(chartSeason)) : collections).map((c) => c.player);
+	});
 
 	function toggle(id: number) {
 		if (!hiddenTeamPlayers.delete(id)) hiddenTeamPlayers.add(id);
@@ -145,10 +143,10 @@
 
 {/if}
 
-{#if members.length}
+{#if players.length}
 	<div class="main-div">
 		<h5>{t('teamPlayers')}</h5>
-		<StatsChart {players} filter={forTeam} hidden={hiddenTeamPlayers} heading={name} settings={teamView.settings} id="team-chart" />
+		<StatsChart {players} hidden={hiddenTeamPlayers} heading={name} settings={teamView.settings} id="team-chart" />
 		<!-- The name adds or removes the player from the chart, the icon opens the player page -->
 		<div class="d-flex flex-wrap gap-2 mt-2">
 			{#each pills as player (player.id)}
@@ -215,6 +213,8 @@
 			</section>
 		</div>
 	</div>
+
+	
 
 	<section class="main-div">
 		<h5>{t('opponents')}</h5>
