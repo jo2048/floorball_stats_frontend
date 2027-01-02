@@ -20,7 +20,7 @@ export const LABEL_INSIDE = {
 	color: '#ffffff',
 	textStrokeColor: 'rgba(0, 0, 0, 0.55)',
 	textStrokeWidth: 3,
-	font: { weight: 'bold' as const, size: 13 }
+	font: { weight: 'bold' as const}
 };
 
 export function roundNumber(value: number) {

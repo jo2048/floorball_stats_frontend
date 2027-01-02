@@ -11,6 +11,18 @@
 
 	let { players, settings, id }: { players: Player[]; settings: ChartSettings; id: string } = $props();
 
+	// Width of a bar and space between groups under which the chart scrolls, for small screens.
+	// With these values, 20 players or seasons with 4 statistics need 1140 px.
+	const MIN_BAR_WIDTH = 10;
+	const GROUP_SPACING = 14;
+
+	/** True when a bar is too thin for its value to be written horizontally */
+	function isNarrow({ chart }: { chart: any }) {
+		const bars = (chart.data.labels?.length ?? 0) * chart.data.datasets.length;
+		// bars take about 70 % of the width, the rest separates them
+		return bars > 0 && (0.7 * chart.chartArea.width) / bars < 16;
+	}
+
 	const single = $derived(players.length === 1);
 	const title = $derived(
 		players.slice(0, 3).map((p) => p.getNameFormatted()).join(', ') + (players.length > 3 ? ', ...' : '')
@@ -75,17 +87,28 @@
 				// The height is set by the container, so that wide charts do not grow taller
 				maintainAspectRatio: false,
 				scales: {
-					x: { stacked, ticks: { font: { weight: 'bold' } } },
+					// autoSkip off: every player or season keeps its name
+					x: { stacked, ticks: { autoSkip: false, font: { weight: 'bold' } } },
 					// room above the highest bar for its value
-					y: { stacked, beginAtZero: true, grace: stacked ? 0 : '8%' }
+					y: { stacked, beginAtZero: true, grace: stacked ? 0 : '10%' }
 				},
 				plugins: {
 					title: { display: true, text: title },
 					datalabels: {
 						formatter: (v: number) => (v === 0 ? '' : roundNumber(v).toString()),
 						// hides the values which would overlap
-						display: 'auto',
-						...(stacked ? LABEL_INSIDE : { anchor: 'end', align: 'top', offset: 0, font: { weight: 'bold', size: 13 } })
+						display: 'true',
+						...(stacked
+							? LABEL_INSIDE
+							: {
+									anchor: 'end',
+									align: 'top',
+									offset: 0,
+									// vertical values on thin bars, so that none is hidden
+									rotation: (context: any) => (isNarrow(context) ? -90 : 0),
+									padding: (context: any) => (isNarrow(context) ? 0 : 4),
+									// font: (context: any) => ({ weight: 'bold' as const, size: isNarrow(context) ? 11 : 13 })
+								})
 					}
 				}
 			}
@@ -95,7 +118,7 @@
 	/** Width under which bars get too thin: past it, the chart scrolls horizontally */
 	function minWidth({ data }: ChartConfiguration<any>) {
 		const barsPerGroup = settings.mode === 'wonTieLost' ? 1 : data.datasets.length;
-		return 60 + (data.labels?.length ?? 0) * (barsPerGroup * 24 + 24);
+		return 60 + (data.labels?.length ?? 0) * (barsPerGroup * MIN_BAR_WIDTH + GROUP_SPACING);
 	}
 
 	function toggleSeasonFilter(collections: GameCollection[]) {
