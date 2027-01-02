@@ -95,6 +95,11 @@ export const en = {
 	selectedCount: '{n} / {max} selected',
 	poolHelp: 'Click a player to add them to the chart or to take them off it.',
 	pickTeam: 'Choose a club and a team to see its statistics.',
+	teamGoals: '{n} team goals in their games',
+	goalkeeper: 'Goalkeeper',
+	fieldPlayer: 'Field player',
+	shirtNumber: 'Number',
+	teamHistory: 'Teams played for',
 	serverErrorDetail: 'Server error: can not retrieve data for {subject}'
 };
 
@@ -197,6 +202,11 @@ export const fr: Record<MessageKey, string> = {
 	selectedCount: '{n} / {max} sélectionnés',
 	poolHelp: 'Cliquez sur un joueur pour l\'ajouter au graphique ou l\'en retirer.',
 	pickTeam: 'Choisissez un club et une équipe pour voir ses statistiques.',
+	teamGoals: '{n} buts marqués par l\'équipe pendant ses matchs',
+	goalkeeper: 'Gardien',
+	fieldPlayer: 'Joueur de champ',
+	shirtNumber: 'Numéro',
+	teamHistory: 'Parcours',
 	serverErrorDetail: 'Erreur du serveur : impossible de récupérer les données de {subject}'
 };
 
@@ -297,5 +307,10 @@ export const nl: Record<MessageKey, string> = {
 	selectedCount: '{n} / {max} geselecteerd',
 	poolHelp: 'Klik op een speler om hem aan de grafiek toe te voegen of eruit te halen.',
 	pickTeam: 'Kies een club en een team om de statistieken te bekijken.',
+	teamGoals: '{n} teamdoelpunten in deze wedstrijden',
+	goalkeeper: 'Doelman',
+	fieldPlayer: 'Veldspeler',
+	shirtNumber: 'Nummer',
+	teamHistory: 'Gespeelde teams',
 	serverErrorDetail: 'Serverfout: kan de gegevens van {subject} niet ophalen'
 };

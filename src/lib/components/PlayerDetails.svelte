@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { LABEL_INSIDE, roundNumber } from '#lib/charts.svelte.ts';
 	import { PALETTE } from '#lib/config.ts';
-	import { ClubRegistry } from '#lib/model/club.ts';
+	import { ClubRegistry, getClubLogo } from '#lib/model/club.ts';
 	import { getGamePlayersFilteredByTeam } from '#lib/model/fetch_player_data.ts';
 	import { GameCollection } from '#lib/model/game.ts';
 	import { Player } from '#lib/model/player.ts';
+	import { isGoalkeeper, shirtNumber, teamHistory } from '#lib/model/player_history.ts';
+	import { Season } from '#lib/model/season.ts';
 	import { compareExtras, compareSelected, detail, listViews } from '#lib/state/views.svelte.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
+	import GoalInvolvement from './GoalInvolvement.svelte';
 	import RankedBars from './RankedBars.svelte';
 	import Spinner from './Spinner.svelte';
 	import StatsChart from './StatsChart.svelte';
+	import TeamHistory from './TeamHistory.svelte';
 
 	const MAX_TEAMMATES = 8;
 	const MAX_HALLS = 6;
@@ -18,7 +22,23 @@
 	let { player }: { player: Player } = $props();
 
 	const loading = $derived(GameCollection.loadPlayerGameCollection(player));
-	const club = $derived(ClubRegistry.getClubById(player.currentClubId));
+
+	/** Games, shirt number, position and current club. The clubs are loaded here: nothing else may have done it yet */
+	async function profile(games: Promise<GameCollection>) {
+		const collection = await games;
+		const spells = teamHistory(collection.games);
+		const seasons = new Set([Season.getCurrentSeason()?.id, spells[0]?.season?.id]);
+		await Promise.all([...seasons].filter((id) => id !== undefined && id >= 0).map((id) => Season.getClubsBySeason(id!)));
+		// without a club in the player record, the one of the latest game
+		const clubId = player.currentClubId || (spells[0]?.clubId ?? null);
+		return {
+			spells,
+			club: clubId === null ? null : ClubRegistry.getClubById(clubId),
+			number: shirtNumber(collection.games, clubId),
+			goalkeeper: isGoalkeeper(collection.games)
+		};
+	}
+	const details = $derived(profile(loading));
 	const age = $derived(player.getAge() > 100 ? t('ageUnknown') : t('age', { n: player.getAge() }));
 	const initials = $derived(
 		player
@@ -94,7 +114,22 @@
 	<div class="avatar" aria-hidden="true">{initials}</div>
 	<div class="flex-grow-1">
 		<h1 class="h3 fw-bold m-0">{player.getNameFormatted()}</h1>
-		<div class="text-body-secondary">{club ? `${club.name} · ` : ''}{age}</div>
+		<div class="d-flex flex-wrap align-items-center gap-2 text-body-secondary">
+			{#await details then { club, number, goalkeeper }}
+				{#if club}
+					{const logo = $derived(getClubLogo(club))}
+					{#if logo}<img class="club-logo" src={logo} alt="" />{/if}
+					<span class="fw-semibold text-body">{club.name}</span>
+				{/if}
+				{#if number !== null}
+					<span class="badge text-bg-primary" title={t('shirtNumber')}>#{number}</span>
+				{/if}
+				{#if goalkeeper !== null}
+					<span class="badge border text-body">{t(goalkeeper ? 'goalkeeper' : 'fieldPlayer')}</span>
+				{/if}
+			{/await}
+			<span>{age}</span>
+		</div>
 	</div>
 	<button type="button" class="btn btn-primary" disabled={compared} onclick={addToComparison}>
 		{t(compared ? 'inSelection' : 'addToSelection')}
@@ -116,13 +151,14 @@
 			</div>
 		{/snippet}
 		{@render tile(t('gamesPlayed'), stats.gamesPlayed)}
-		{@render tile(t('goals'), stats.goals, t('involvement', { n: roundNumber(stats.goalsInvolvementRate * 100) }))}
-		{@render tile(t('assists'), stats.assists)}
 		{@render tile(
 			t('winRate'),
 			`${Math.round(percent(stats.won, stats.gamesPlayed))} %`,
 			t('record', { won: stats.won, tie: stats.tie, lost: stats.lost })
 		)}
+		<div class="col-lg-6">
+			<GoalInvolvement {stats} />
+		</div>
 	</div>
 
 	<div class="main-div">
@@ -130,9 +166,15 @@
 		<StatsChart players={[player]} settings={detail.settings} id="detail" />
 	</div>
 
+	{#await details then { spells }}
+		{#if spells.length}
+			<TeamHistory {spells} />
+		{/if}
+	{/await}
+
 	<div class="row g-3 mb-3">
 		<!-- The teammates chart needs the whole width for its labels -->
-		<div class={listViews.teammates === 'chart' ? 'col-12' : 'col-lg-6'}>
+		<div class={['d-flex flex-column', listViews.teammates === 'chart' ? 'col-12' : 'col-lg-6']}>
 			{#await teammates(collection)}
 				<Spinner />
 			{:then { mates, missing }}
@@ -176,6 +218,12 @@
 		color: var(--app-accent);
 		font-size: 1.4rem;
 		font-weight: 700;
+	}
+
+	.club-logo {
+		width: 32px;
+		height: 32px;
+		object-fit: contain;
 	}
 
 	.tile-value {

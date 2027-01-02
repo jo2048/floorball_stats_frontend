@@ -62,6 +62,7 @@ class PlayerGame extends Game {
   playerFaults: number;
   playerMvp: number;
   playerNumber: number;
+  playerIsGoalkeeper: boolean;
   constructor(data: any, tournament: Tournament) {
     super(data, tournament);
     this.playerId = data["player"]["id"];
@@ -71,6 +72,7 @@ class PlayerGame extends Game {
     this.playerFaults = data["player"]["fault"];
     this.playerMvp = data["player"]["mvp"];
     this.playerNumber = data["player"]["number"];
+    this.playerIsGoalkeeper = Number(data["player"]["isgoalkeeper"]) === 1;
   }
 
   isWon(): GameOutcome {
