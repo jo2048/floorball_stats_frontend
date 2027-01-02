@@ -2,16 +2,17 @@
 	import { untrack } from 'svelte';
 	import { LABEL_INSIDE, roundNumber } from '#lib/charts.svelte.ts';
 	import { PALETTE } from '#lib/config.ts';
-	import { ClubRegistry } from '#lib/model/club.ts';
+	import { ClubRegistry, getClubLogo } from '#lib/model/club.ts';
+	import { applyFilter, isShown } from '#lib/model/chart_filter.ts';
 	import { chartOrder, GameCollection } from '#lib/model/game.ts';
-	import { Season } from '#lib/model/season.ts';
-	import { byOpponent, byPeriod, isHome, opponentName, record, teamGames } from '#lib/model/team_stats.ts';
-	import { hiddenTeamPlayers, listViews, teamView } from '#lib/state/views.svelte.ts';
+	import type { Season } from '#lib/model/season.ts';
+	import { byOpponent, byPeriod, isHome, opponentId, opponentName, record, teamGames } from '#lib/model/team_stats.ts';
+	import { listViews, teamChartChoices, teamView } from '#lib/state/views.svelte.ts';
 	import { i18n, t } from '#lib/i18n/index.svelte.ts';
 	import RankedBars from './RankedBars.svelte';
 	import StatsChart from './StatsChart.svelte';
 
-	const MAX_SCORERS = 8;
+	const MAX_SLICES = 8;
 	const FORM_LENGTH = 5;
 
 	interface Props {
@@ -37,29 +38,33 @@
 	// The chart is the one of the home view: it counts all the games of the players, for any team
 	const players = $derived(collections.map((c) => c.player));
 
-	// Another team or season: back to the default, which is the chart of that season with everybody
+	// Another team or season: back to the default, the chart of the tournament the team is playing
 	untrack(() => {
 		const key = `${teamId}-${season.id}`;
 		if (teamView.chartKey === key) return;
 		teamView.chartKey = key;
-		teamView.settings.filterSeason = true;
+		// the most recent game of the team in this season; a player may also play for another team
+		const latest = teamGames(filtered, teamId).find((g) => Number(g.tournament.id) >= 0);
+		teamView.settings.filter = latest ? 'tournament' : 'season';
+		teamView.settings.tournamentId = latest ? Number(latest.tournament.id) : null;
 		teamView.settings.seasonId = season.id;
-		hiddenTeamPlayers.clear();
+		teamChartChoices.clear();
 	});
 
-	/** The players in the order of the chart, including those taken out of it */
-	const pills = $derived.by(() => {
-		const { filterSeason, seasonId } = teamView.settings;
-		const chartSeason = filterSeason && seasonId !== null ? Season.getSeasonById(seasonId) : undefined;
-		return chartOrder(chartSeason ? collections.map((c) => c.filterOnSeason(chartSeason)) : collections).map((c) => c.player);
-	});
+	/** All the players in the order of the chart, and whether they are on it */
+	const pills = $derived(
+		chartOrder(applyFilter(collections, teamView.settings)).map((c) => ({
+			player: c.player,
+			shown: isShown(c, teamChartChoices)
+		}))
+	);
 
-	function toggle(id: number) {
-		if (!hiddenTeamPlayers.delete(id)) hiddenTeamPlayers.add(id);
-	}
 	const games = $derived(teamGames(filtered, teamId));
 	const total = $derived(record(games));
 	const club = $derived(clubId === null ? null : ClubRegistry.getClubById(clubId));
+
+	const logo = $derived(getClubLogo(club));
+	const teamUrl = (id: number) => `/teams/${id}?season=${season.id}`;
 
 	const average = (value: number) => t('perGame', { n: roundNumber(value / total.games) });
 	const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
@@ -70,23 +75,31 @@
 		LOST: { label: 'lostShort', title: 'lost', css: 'text-bg-danger' }
 	} as const;
 
-	/** Goals of the most frequent scorers. The rest covers the other players, including those who left the team. */
-	const scorers = $derived.by(() => {
+	/** Share of each of the players with the most of a statistic. The last row covers the rest of the total. */
+	function shares(value: (c: GameCollection) => number, sum: number, max = Infinity) {
 		const all = filtered
-			.map((c) => ({ label: c.player.name, value: c.getGoalsCount(), href: `/players/${c.player.id}` }))
+			.map((c) => ({ label: c.player.name, value: value(c), href: `/players/${c.player.id}` }))
 			.filter((s) => s.value > 0)
 			.sort((a, b) => b.value - a.value);
-		const rows: { label: string; value: number; href?: string; muted?: boolean }[] = all.slice(0, MAX_SCORERS);
-		const others = total.goalsFor - rows.reduce((sum, s) => sum + s.value, 0);
+		const rows: { label: string; value: number; href?: string; muted?: boolean }[] = all.slice(0, max);
+		const others = sum - rows.reduce((total, s) => total + s.value, 0);
 		if (others > 0) rows.push({ label: t('otherPlayers'), value: others, muted: true });
-		return rows.map((row) => ({ ...row, note: `${Math.round((100 * row.value) / total.goalsFor)} %` }));
-	});
+		return rows.map((row) => ({ ...row, note: `${Math.round((100 * row.value) / sum)} %` }));
+	}
 
-	const scorersChart = () => ({
+	const goals = (c: GameCollection) => c.getGoalsCount();
+	const assists = (c: GameCollection) => c.getAssistsCount();
+	const totalAssists = $derived(filtered.reduce((sum, c) => sum + assists(c), 0));
+
+	// for the lists: every player
+	const scorers = $derived(shares(goals, total.goalsFor));
+	const assistants = $derived(shares(assists, totalAssists));
+
+	const pieChart = (rows: ReturnType<typeof shares>) => ({
 		type: 'pie' as const,
 		data: {
-			labels: scorers.map((s) => `${s.label} (${s.note})`),
-			datasets: [{ data: scorers.map((s) => s.value), backgroundColor: scorers.map((s, i) => (s.muted ? '#8b95a7' : PALETTE[i % (PALETTE.length - 1)])) }]
+			labels: rows.map((s) => `${s.label} (${s.note})`),
+			datasets: [{ data: rows.map((s) => s.value), backgroundColor: rows.map((s, i) => (s.muted ? '#8b95a7' : PALETTE[i % (PALETTE.length - 1)])) }]
 		},
 		options: {
 			responsive: true,
@@ -95,18 +108,25 @@
 				legend: { position: 'right' as const },
 				datalabels: {
 					...LABEL_INSIDE,
-					// goals and share of the team's goals; hidden on slices too small for it
+					// value and share of the total; hidden on slices too small for it
 					display: 'auto' as const,
-					formatter: (value: number, context: any) => `${value} · ${scorers[context.dataIndex].note}`
+					formatter: (value: number, context: any) => `${value} · ${rows[context.dataIndex].note}`
 				}
 			}
 		}
 	});
+	const scorersChart = () => pieChart(shares(goals, total.goalsFor, MAX_SLICES));
+	const assistantsChart = () => pieChart(shares(assists, totalAssists, MAX_SLICES));
 </script>
 
-<div class="mb-3">
-	<h1 class="h3 fw-bold m-0">{name}</h1>
-	<div class="text-body-secondary">{club ? `${club.name} · ` : ''}{season.getNameFormatted()}</div>
+<div class="mb-3 d-flex align-items-center gap-3">
+	{#if logo}
+		<img class="club-logo" src={logo} alt="" />
+	{/if}
+	<div>
+		<h1 class="h3 fw-bold m-0">{name}</h1>
+		<div class="text-body-secondary">{club ? `${club.name} · ` : ''}{season.getNameFormatted()}</div>
+	</div>
 </div>
 
 {#if !games.length}
@@ -146,13 +166,12 @@
 {#if players.length}
 	<div class="main-div">
 		<h5>{t('teamPlayers')}</h5>
-		<StatsChart {players} hidden={hiddenTeamPlayers} heading={name} settings={teamView.settings} id="team-chart" />
+		<StatsChart {players} choices={teamChartChoices} settings={teamView.settings} id="team-chart" />
 		<!-- The name adds or removes the player from the chart, the icon opens the player page -->
 		<div class="d-flex flex-wrap gap-2 mt-2">
-			{#each pills as player (player.id)}
-				{const shown = $derived(!hiddenTeamPlayers.has(player.id))}
+			{#each pills as { player, shown } (player.id)}
 				<div class="btn-group" role="group" aria-label={player.name}>
-					<button type="button" class={['btn btn-quiet btn-sm rounded-start-pill ps-3', { active: shown }]} aria-pressed={shown} onclick={() => toggle(player.id)}>
+					<button type="button" class={['btn btn-quiet btn-sm rounded-start-pill ps-3', { active: shown }]} aria-pressed={shown} onclick={() => teamChartChoices.set(player.id, !shown)}>
 						{player.name}
 					</button>
 					<a
@@ -174,8 +193,14 @@
 		<div class="col-lg-6">
 			<RankedBars id="team-goals" title={t('goalsByPlayer')} rows={scorers} config={scorersChart} bind:view={listViews.teamGoals} />
 		</div>
-		<div class="col-lg-6 d-flex flex-column gap-3">
-			<section class="main-div mb-0">
+		<div class="col-lg-6">
+			<RankedBars id="team-assists" title={t('assistsByPlayer')} rows={assistants} config={assistantsChart} bind:view={listViews.teamAssists} />
+		</div>
+	</div>
+
+	<div class="row g-3 mb-3">
+		<div class="col-lg-6">
+			<section class="main-div h-100 mb-0">
 				<h5>{t('goalsByPeriod')}</h5>
 				<table class="table table-sm m-0 text-end">
 					<thead>
@@ -204,7 +229,9 @@
 					</tbody>
 				</table>
 			</section>
-			<section class="main-div mb-0">
+		</div>
+		<div class="col-lg-6">
+			<section class="main-div h-100 mb-0">
 				<h5>{t('homeAway')}</h5>
 				{@render records([
 					{ id: 1, name: t('atHome'), ...record(games.filter(isHome)) },
@@ -218,7 +245,7 @@
 
 	<section class="main-div">
 		<h5>{t('opponents')}</h5>
-		{@render records(byOpponent(games), t('opponent'))}
+		{@render records(byOpponent(games).map((o) => ({ ...o, href: teamUrl(o.id) })), t('opponent'))}
 	</section>
 
 	<section class="main-div">
@@ -240,7 +267,7 @@
 						{const outcome = $derived(OUTCOMES[game.isWon()])}
 						<tr>
 							<td>{game.date.toLocaleDateString(i18n.locale)}</td>
-							<td>{opponentName(game)}</td>
+							<td><a href={teamUrl(opponentId(game))}>{opponentName(game)}</a></td>
 							<td class="text-body-secondary">{t(isHome(game) ? 'atHome' : 'away')}</td>
 							<!-- the goals of the team come first -->
 							<td class="text-center">{game.getGoalsByTeam()}–{game.getGoalsConceded()}</td>
@@ -256,7 +283,7 @@
 	<p class="text-body-secondary small">{t('teamGamesNote')}</p>
 {/if}
 
-{#snippet records(rows: (ReturnType<typeof record> & { id: number; name: string })[], heading: string)}
+{#snippet records(rows: (ReturnType<typeof record> & { id: number; name: string; href?: string })[], heading: string)}
 	<div class="table-responsive">
 		<table class="table table-sm m-0 text-end">
 			<thead>
@@ -273,7 +300,9 @@
 			<tbody>
 				{#each rows as row (row.id)}
 					<tr>
-						<th class="text-start fw-normal">{row.name}</th>
+						<th class="text-start fw-normal">
+							{#if row.href}<a href={row.href}>{row.name}</a>{:else}{row.name}{/if}
+						</th>
 						<td>{row.games}</td>
 						<td>{row.won}</td>
 						<td>{row.tie}</td>
@@ -291,6 +320,16 @@
 	.tile-value {
 		font-size: 2.25rem;
 		font-weight: 700;
+	}
+
+	.club-logo {
+		width: 64px;
+		height: 64px;
+		object-fit: contain;
+		/* many logos are drawn for a white page */
+		background: #fff;
+		border-radius: 8px;
+		padding: 4px;
 	}
 
 	.form-badge {

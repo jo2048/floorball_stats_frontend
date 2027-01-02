@@ -6,7 +6,7 @@ import { readJson } from './encoding.js';
 
 const DB_NAME = 'floorball-stats-cache';
 const STORE = 'responses';
-/** Images are not displayed and take most of the space */
+/** Images take most of the space: they are dropped, except those asked for with `keepImages` */
 const IMAGE_FIELDS = ['logo', 'list_logo', 'clublogo', 'photo'];
 
 interface Entry {
@@ -80,10 +80,10 @@ async function write(key: string, data: unknown) {
 	}
 }
 
-function removeImages(value: any) {
+function removeImages(value: any, keep: string[]) {
 	if (value === null || typeof value !== 'object') return;
-	for (const field of IMAGE_FIELDS) delete value[field];
-	Object.values(value).forEach(removeImages);
+	for (const field of IMAGE_FIELDS) if (!keep.includes(field)) delete value[field];
+	Object.values(value).forEach((child) => removeImages(child, keep));
 }
 
 const pending = new Map<string, Promise<any>>();
@@ -93,7 +93,13 @@ const pending = new Map<string, Promise<any>>();
  * `isValid` tells whether a response is worth keeping, so that errors are asked again.
  * Throws when the server cannot be reached or refuses the request.
  */
-export function apiRequest(endpoint: string, payload: object | null, maxAge: MaxAge, isValid: (data: any) => boolean = Array.isArray): Promise<any> {
+export function apiRequest(
+	endpoint: string,
+	payload: object | null,
+	maxAge: MaxAge,
+	isValid: (data: any) => boolean = Array.isArray,
+	keepImages: string[] = []
+): Promise<any> {
 	const url = Config.getInstance().baseUrl + endpoint;
 	const body = payload && JSON.stringify(payload);
 	const key = `${keyPrefix()}${url} ${body ?? ''}`;
@@ -112,7 +118,7 @@ export function apiRequest(endpoint: string, payload: object | null, maxAge: Max
 			const response = await fetch(url, body ? { method: 'POST', body } : undefined);
 			if (!response.ok) throw new Error(`Response status: ${response.status} for ${endpoint} ${body ?? ''}`);
 			const data = await readJson(response);
-			removeImages(data);
+			removeImages(data, keepImages);
 			if (CACHE_CONFIG.enabled && isValid(data)) write(key, data);
 			return data;
 		})().finally(() => pending.delete(key));

@@ -8,7 +8,7 @@ export const CACHE_CONFIG = {
 	enabled: true,
 
 	/** Increase this number to make every visitor drop what is stored */
-	version: 1,
+	version: 2,
 
 	/** How long a response of the server is reused */
 	durations: {

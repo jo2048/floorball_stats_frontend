@@ -74,7 +74,7 @@ class Season {
   static async #fetchClubs(seasonId: number): Promise<[number, Array<Club> | null]> {
     try {
       const json = await apiRequest("public_clubs_getall.php", { seasonid: seasonId },
-        (_, storedAt) => forSeason(Season.getSeasonById(Number(seasonId)), storedAt));
+        (_, storedAt) => forSeason(Season.getSeasonById(Number(seasonId)), storedAt), Array.isArray, ["logo"]);
       return [200, json.map((e: any) => ClubRegistry.getOrRegisterClub(e))]
     } catch (error: any) {
       console.error(`Error: ${error.message}`);

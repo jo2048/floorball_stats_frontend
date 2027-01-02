@@ -30,7 +30,7 @@
 			</label>
 			<input type="radio" id="{id}-chart-view-btn" class="btn-check view-btn" value="chart" aria-label={t('chartView')} bind:group={view} />
 			<label class="btn btn-outline-secondary" for="{id}-chart-view-btn" title={t('chartView')}>
-				<i class="bi bi-bar-chart"></i>
+				<i class="bi bi-pie-chart"></i>
 			</label>
 		</div>
 	</div>

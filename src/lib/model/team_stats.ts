@@ -32,12 +32,13 @@ export function record(games: PlayerGame[]): Record_ {
 }
 
 export const isHome = (game: PlayerGame) => game.playerTeamId === game.teamHomeId;
+export const opponentId = (game: PlayerGame) => (isHome(game) ? game.teamAwayId : game.teamHomeId);
 export const opponentName = (game: PlayerGame) => (isHome(game) ? game.teamAwayName : game.teamHomeName);
 
 export function byOpponent(games: PlayerGame[]) {
 	const groups = new Map<number, PlayerGame[]>();
 	for (const game of games) {
-		const id = isHome(game) ? game.teamAwayId : game.teamHomeId;
+		const id = opponentId(game);
 		groups.set(id, [...(groups.get(id) ?? []), game]);
 	}
 	return [...groups]

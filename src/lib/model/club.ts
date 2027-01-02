@@ -1,3 +1,12 @@
+import { Config } from "../config.js"
+
+/** Address of the logo of a club, if it has one */
+function getClubLogo(club: Club | null): string | null {
+  if (!club?.logo) return null
+  // a path is relative to the root of the official site, one level above the API
+  return club.logo.startsWith("data:") ? club.logo : new URL("../" + club.logo, Config.getInstance().baseUrl).href
+}
+
 
 class ClubRegistry {
 
@@ -43,4 +52,4 @@ class HallRegistry {
   }
 }
 
-export { ClubRegistry, HallRegistry }
+export { ClubRegistry, HallRegistry, getClubLogo }

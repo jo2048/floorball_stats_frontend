@@ -19,8 +19,10 @@ export interface ChartSettings {
 	ratios: boolean;
 	shown: { gamesPlayed: boolean; goals: boolean; assists: boolean; faults: boolean };
 	grouping: 'SEASON' | 'TOURNAMENT';
-	filterSeason: boolean;
+	/** Games counted by a chart of several players */
+	filter: 'none' | 'season' | 'tournament';
 	seasonId: number | null;
+	tournamentId: number | null;
 }
 
 export function defaultSettings(): ChartSettings {
@@ -29,7 +31,8 @@ export function defaultSettings(): ChartSettings {
 		ratios: false,
 		shown: { gamesPlayed: true, goals: true, assists: true, faults: true },
 		grouping: 'SEASON',
-		filterSeason: false,
+		filter: 'none',
+		tournamentId: null,
 		seasonId: null
 	};
 }
@@ -54,7 +57,8 @@ export type ListView = 'table' | 'chart';
 export const listViews = $state({
 	teammates: 'table' as ListView,
 	sporthalls: 'table' as ListView,
-	teamGoals: 'chart' as ListView
+	teamGoals: 'table' as ListView,
+	teamAssists: 'table' as ListView
 });
 
 export const detail = $state({
@@ -74,8 +78,8 @@ export const teamView = $state({
 	chartKey: null as string | null,
 	settings: defaultSettings()
 });
-/** Players taken out of the team chart */
-export const hiddenTeamPlayers = new SvelteSet<number>();
+/** Players added to (true) or taken out of (false) the team chart by the user */
+export const teamChartChoices = new SvelteMap<number, boolean>();
 
 /** Compare view */
 export const compare = $state({

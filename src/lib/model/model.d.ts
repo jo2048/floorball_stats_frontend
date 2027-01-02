@@ -8,6 +8,8 @@ interface Club {
   readonly assocuserid3?: number;
   readonly bankaccount?: string;
   readonly city: string;
+  /** Image as a data URI, or a path on the official site */
+  readonly logo?: string | null;
   readonly coloraway1?: string;
   readonly coloraway2?: string;
   readonly colorhome1?: string;

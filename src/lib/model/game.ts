@@ -150,6 +150,11 @@ class GameCollection {
     return new GameCollection(this.player, Array.from(this.games.filter(g => g.getSeason() == season)))
   }
 
+  filterOnTournament(tournamentId: number): GameCollection {
+    // the id of a tournament may be held as a string
+    return new GameCollection(this.player, this.games.filter(g => Number(g.tournament.id) === tournamentId))
+  }
+
   getDistinctSeasons(): Set<Season> {
     return new Set(this.games.map(g => g.getSeason()))
   }
