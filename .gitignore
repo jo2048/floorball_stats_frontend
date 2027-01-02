@@ -11,3 +11,5 @@ version_france
 .env
 .env.*
 .vscode
+
+.bash_history

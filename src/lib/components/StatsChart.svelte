@@ -2,7 +2,7 @@
 	import type { ChartConfiguration } from 'chart.js/auto';
 	import { chart, LABEL_INSIDE, roundNumber } from '#lib/charts.svelte.ts';
 	import { COLORS, type StatKey } from '#lib/config.ts';
-	import { GameCollection, type Stats } from '#lib/model/game.ts';
+	import { chartOrder, GameCollection, type Stats } from '#lib/model/game.ts';
 	import type { Player } from '#lib/model/player.ts';
 	import { Season } from '#lib/model/season.ts';
 	import type { ChartSettings } from '#lib/state/views.svelte.ts';
@@ -13,13 +13,13 @@
 		players: Player[];
 		settings: ChartSettings;
 		id: string;
-		/** Restricts the games counted. The season filter of the chart is then not offered. */
-		filter?: (collection: GameCollection) => GameCollection;
+		/** Players left out of the chart by the user */
+		hidden?: ReadonlySet<number>;
 		/** Title instead of the names of the players */
 		heading?: string;
 	}
 
-	let { players, settings, id, filter, heading }: Props = $props();
+	let { players, settings, id, hidden, heading }: Props = $props();
 
 	// Width of a bar and space between groups under which the chart scrolls, for small screens.
 	// With these values, 20 players or seasons with 4 statistics need 1140 px.
@@ -33,18 +33,11 @@
 		return bars > 0 && (0.7 * chart.chartArea.width) / bars < 16;
 	}
 
-	const single = $derived(players.length === 1 && !filter);
+	const single = $derived(players.length === 1);
 	const title = $derived(
 		heading ?? players.slice(0, 3).map((p) => p.getNameFormatted()).join(', ') + (players.length > 3 ? ', ...' : '')
 	);
-	const loading = $derived(
-		Promise.all(
-			players.map(async (p) => {
-				const collection = await GameCollection.loadPlayerGameCollection(p);
-				return filter ? filter(collection) : collection;
-			})
-		)
-	);
+	const loading = $derived(Promise.all(players.map((p) => GameCollection.loadPlayerGameCollection(p))));
 
 	const values: Record<StatKey, (s: Stats) => number> = {
 		gamesPlayed: (s) => s.gamesPlayed,
@@ -63,6 +56,14 @@
 		return Season.sortSeasons([...new Set(seasons)].filter(Boolean));
 	}
 
+	/** Seasons with games, plus the selected one: it stays listed even without any game yet */
+	function seasonOptions(collections: GameCollection[]) {
+		const seasons = new Set(seasonsOf(collections));
+		const selected = settings.seasonId === null ? undefined : Season.getSeasonById(settings.seasonId);
+		if (selected) seasons.add(selected);
+		return Season.sortSeasons([...seasons]);
+	}
+
 	function rows(collections: GameCollection[]): { label: any; stats: Stats }[] {
 		if (single) {
 			const groups = [...collections[0].groupGamesBy(settings.grouping).entries()];
@@ -75,12 +76,11 @@
 				}));
 		}
 		const season = settings.filterSeason
-			? (seasonsOf(collections).find((s) => s.id === settings.seasonId) ?? seasonsOf(collections)[0])
+			? (seasonOptions(collections).find((s) => s.id === settings.seasonId) ?? seasonsOf(collections)[0])
 			: null;
-		return collections
-			.map((c) => (season ? c.filterOnSeason(season) : c))
-			.map((c) => ({ label: c.player.getNameFormatted(), stats: c.computeStats() }))
-			.sort((a, b) => a.stats.gamesPlayed - b.stats.gamesPlayed);
+		const shown = collections.filter((c) => !hidden?.has(c.player.id));
+		return chartOrder(season ? shown.map((c) => c.filterOnSeason(season)) : shown)
+			.map((c) => ({ label: c.player.getNameFormatted(), stats: c.computeStats() }));
 	}
 
 	function config(collections: GameCollection[]): ChartConfiguration<any> {
@@ -155,7 +155,7 @@
 		<label class="btn btn-quiet" for="{id}-ratios">{t('ratios')}</label>
 	</div>
 	{#if settings.mode === 'stats'}
-		<div class="btn-group flex-wrap" role="group">
+		<div class="btn-group flex-wrap d-lg-none" role="group">
 			{#each statKeys as key (key)}
 				<input type="checkbox" class="btn-check" id="{id}-{key}" bind:checked={settings.shown[key]} />
 				<label class="btn btn-quiet" for="{id}-{key}">{t(key)}</label>
@@ -170,7 +170,7 @@
 			<label class="btn btn-quiet" for="{id}-tournament">{t('groupTournament')}</label>
 		</div>
 	{/if}
-	{#if !single && !filter}
+	{#if !single}
 		{#await loading then collections}
 			<div class="d-flex gap-2">
 				<input
@@ -183,7 +183,7 @@
 				<label class="btn btn-quiet" for="{id}-filter">{t('filterSeason')}</label>
 				{#if settings.filterSeason}
 					<select class="form-select w-auto" bind:value={settings.seasonId}>
-						{#each seasonsOf(collections) as season (season.id)}
+						{#each seasonOptions(collections) as season (season.id)}
 							<option value={season.id}>{season.getNameFormatted()}</option>
 						{/each}
 					</select>

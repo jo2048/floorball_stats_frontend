@@ -70,8 +70,12 @@ export const teamView = $state({
 	teamId: null as number | null,
 	/** Address of the last team shown */
 	lastUrl: null as string | null,
+	/** Team and season for which the chart settings below were chosen */
+	chartKey: null as string | null,
 	settings: defaultSettings()
 });
+/** Players taken out of the team chart */
+export const hiddenTeamPlayers = new SvelteSet<number>();
 
 /** Compare view */
 export const compare = $state({

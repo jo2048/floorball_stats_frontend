@@ -45,18 +45,28 @@ export function byOpponent(games: PlayerGame[]) {
 		.sort((a, b) => b.games - a.games || a.name.localeCompare(b.name));
 }
 
-/** Goals for and against in each period. Penalty shootouts are not part of them. */
+/**
+ * Periods won, tied and lost, and goals in each of them. Penalty shootouts are not part of them.
+ * Overtime only counts the games in which a goal was scored in it.
+ */
 export function byPeriod(games: PlayerGame[]) {
-	const periods = [0, 1, 2, 3].map((index) => ({ index, goalsFor: 0, goalsAgainst: 0 }));
+	const periods = [0, 1, 2, 3].map((index) => ({ index, won: 0, tie: 0, lost: 0, goalsFor: 0, goalsAgainst: 0 }));
 	for (const game of games) {
 		const [own, other] = isHome(game)
 			? [game.periodsHome, game.periodsAway]
 			: [game.periodsAway, game.periodsHome];
+		// A score without its detail (forfeit for example) says nothing about the periods
+		const detailed = [...own, ...other].some((goals) => goals > 0);
+		if (!detailed && game.getGoalsByTeam() + game.getGoalsConceded() > 0) continue;
 		for (const period of periods) {
-			period.goalsFor += own[period.index];
-			period.goalsAgainst += other[period.index];
+			const scored = own[period.index];
+			const conceded = other[period.index];
+			if (period.index === 3 && scored + conceded === 0) continue;
+			period[scored > conceded ? 'won' : scored < conceded ? 'lost' : 'tie']++;
+			period.goalsFor += scored;
+			period.goalsAgainst += conceded;
 		}
 	}
 	// overtime is only listed if a goal was scored in it
-	return periods.filter((p) => p.index < 3 || p.goalsFor + p.goalsAgainst > 0);
+	return periods.filter((p) => p.index < 3 || p.won + p.tie + p.lost > 0);
 }

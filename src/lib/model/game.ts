@@ -229,5 +229,10 @@ class GameCollection {
   }
 }
 
-export { PlayerGame, GameCollection };
+/** Order of the players on a chart: fewest games played first */
+function chartOrder(collections: GameCollection[]) {
+  return collections.toSorted((a, b) => a.getGamesPlayedCount() - b.getGamesPlayedCount())
+}
+
+export { PlayerGame, GameCollection, chartOrder };
 export type { GameOutcome, CompetitionLevel, Stats };

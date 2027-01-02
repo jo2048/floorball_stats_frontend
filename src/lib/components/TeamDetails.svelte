@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { LABEL_INSIDE, roundNumber } from '#lib/charts.svelte.ts';
 	import { PALETTE } from '#lib/config.ts';
 	import { ClubRegistry } from '#lib/model/club.ts';
 	import { GameCollection } from '#lib/model/game.ts';
 	import type { Season } from '#lib/model/season.ts';
 	import { byOpponent, byPeriod, isHome, opponentName, record, teamGames } from '#lib/model/team_stats.ts';
-	import { listViews, teamView } from '#lib/state/views.svelte.ts';
+	import { hiddenTeamPlayers, listViews, teamView } from '#lib/state/views.svelte.ts';
 	import { i18n, t } from '#lib/i18n/index.svelte.ts';
 	import RankedBars from './RankedBars.svelte';
 	import StatsChart from './StatsChart.svelte';
@@ -24,14 +25,40 @@
 
 	let { teamId, name, clubId, season, collections }: Props = $props();
 
-	const filter = (collection: GameCollection) =>
+	/** The games a player played for this team, in any season */
+	const forTeam = (collection: GameCollection) =>
 		new GameCollection(
 			collection.player,
-			collection.games.filter((g) => g.isPlayed && g.playerTeamId === teamId && g.getSeason() === season)
+			collection.games.filter((g) => g.isPlayed && g.playerTeamId === teamId)
 		);
 
-	const filtered = $derived(collections.map(filter));
-	const players = $derived(filtered.filter((c) => c.games.length).map((c) => c.player));
+	// The page shows one season; the chart has its own filter, which can be removed
+	const allSeasons = $derived(collections.map(forTeam));
+	const filtered = $derived(allSeasons.map((c) => c.filterOnSeason(season)));
+	const members = $derived(allSeasons.filter((c) => c.games.length));
+	const players = $derived(members.map((c) => c.player));
+
+	// Another team or season: back to the default, which is the chart of that season with everybody
+	untrack(() => {
+		const key = `${teamId}-${season.id}`;
+		if (teamView.chartKey === key) return;
+		teamView.chartKey = key;
+		teamView.settings.filterSeason = true;
+		teamView.settings.seasonId = season.id;
+		hiddenTeamPlayers.clear();
+	});
+
+	/** Players who can be put on the chart with its current season filter */
+	const pills = $derived(
+		members
+			.filter((c) => !teamView.settings.filterSeason || c.games.some((g) => g.getSeason()?.id === teamView.settings.seasonId))
+			.map((c) => c.player)
+			.sort((a, b) => a.name.localeCompare(b.name))
+	);
+
+	function toggle(id: number) {
+		if (!hiddenTeamPlayers.delete(id)) hiddenTeamPlayers.add(id);
+	}
 	const games = $derived(teamGames(filtered, teamId));
 	const total = $derived(record(games));
 	const club = $derived(clubId === null ? null : ClubRegistry.getClubById(clubId));
@@ -54,19 +81,27 @@
 		const rows: { label: string; value: number; href?: string; muted?: boolean }[] = all.slice(0, MAX_SCORERS);
 		const others = total.goalsFor - rows.reduce((sum, s) => sum + s.value, 0);
 		if (others > 0) rows.push({ label: t('otherPlayers'), value: others, muted: true });
-		return rows;
+		return rows.map((row) => ({ ...row, note: `${Math.round((100 * row.value) / total.goalsFor)} %` }));
 	});
 
 	const scorersChart = () => ({
 		type: 'pie' as const,
 		data: {
-			labels: scorers.map((s) => s.label),
+			labels: scorers.map((s) => `${s.label} (${s.note})`),
 			datasets: [{ data: scorers.map((s) => s.value), backgroundColor: scorers.map((s, i) => (s.muted ? '#8b95a7' : PALETTE[i % (PALETTE.length - 1)])) }]
 		},
 		options: {
 			responsive: true,
 			maintainAspectRatio: false,
-			plugins: { legend: { position: 'right' as const }, datalabels: LABEL_INSIDE }
+			plugins: {
+				legend: { position: 'right' as const },
+				datalabels: {
+					...LABEL_INSIDE,
+					// goals and share of the team's goals; hidden on slices too small for it
+					display: 'auto' as const,
+					formatter: (value: number, context: any) => `${value} · ${scorers[context.dataIndex].note}`
+				}
+			}
 		}
 	});
 </script>
@@ -108,16 +143,35 @@
 		{/each}
 	</div>
 
+{/if}
+
+{#if members.length}
 	<div class="main-div">
 		<h5>{t('teamPlayers')}</h5>
-		<StatsChart {players} {filter} heading={name} settings={teamView.settings} id="team-chart" />
-		<nav class="d-flex flex-wrap gap-2 mt-2">
-			{#each [...players].sort((a, b) => a.name.localeCompare(b.name)) as player (player.id)}
-				<a class="btn btn-quiet btn-sm rounded-pill" href="/players/{player.id}">{player.name}</a>
+		<StatsChart {players} filter={forTeam} hidden={hiddenTeamPlayers} heading={name} settings={teamView.settings} id="team-chart" />
+		<!-- The name adds or removes the player from the chart, the icon opens the player page -->
+		<div class="d-flex flex-wrap gap-2 mt-2">
+			{#each pills as player (player.id)}
+				{const shown = $derived(!hiddenTeamPlayers.has(player.id))}
+				<div class="btn-group" role="group" aria-label={player.name}>
+					<button type="button" class={['btn btn-quiet btn-sm rounded-start-pill ps-3', { active: shown }]} aria-pressed={shown} onclick={() => toggle(player.id)}>
+						{player.name}
+					</button>
+					<a
+						class="btn btn-quiet btn-sm rounded-end-pill"
+						href="/players/{player.id}"
+						title={t('viewDetails', { name: player.name })}
+						aria-label={t('viewDetails', { name: player.name })}
+					>
+						<i class="bi bi-box-arrow-up-right"></i>
+					</a>
+				</div>
 			{/each}
-		</nav>
+		</div>
 	</div>
+{/if}
 
+{#if games.length}
 	<div class="row g-3 mb-3">
 		<div class="col-lg-6">
 			<RankedBars id="team-goals" title={t('goalsByPlayer')} rows={scorers} config={scorersChart} bind:view={listViews.teamGoals} />
@@ -129,6 +183,9 @@
 					<thead>
 						<tr>
 							<th></th>
+							<th title={t('won')}>{t('wonShort')}</th>
+							<th title={t('tie')}>{t('tieShort')}</th>
+							<th title={t('lost')}>{t('lostShort')}</th>
 							<th>{t('goalsFor')}</th>
 							<th>{t('goalsAgainst')}</th>
 							<th>{t('goalDifference')}</th>
@@ -138,6 +195,9 @@
 						{#each byPeriod(games) as period (period.index)}
 							<tr>
 								<th class="text-start">{period.index < 3 ? t('period', { n: period.index + 1 }) : t('overtime')}</th>
+								<td>{period.won}</td>
+								<td>{period.tie}</td>
+								<td>{period.lost}</td>
 								<td>{period.goalsFor}</td>
 								<td>{period.goalsAgainst}</td>
 								<td>{signed(period.goalsFor - period.goalsAgainst)}</td>
