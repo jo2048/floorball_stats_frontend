@@ -51,11 +51,25 @@ export const charts = $state<ChartEntry[]>([]);
 /** Players view */
 export type ListView = 'table' | 'chart';
 /** How the lists of the player page are displayed, kept from one player to the next */
-export const listViews = $state({ teammates: 'table' as ListView, sporthalls: 'table' as ListView });
+export const listViews = $state({
+	teammates: 'table' as ListView,
+	sporthalls: 'table' as ListView,
+	teamGoals: 'chart' as ListView
+});
 
 export const detail = $state({
 	players: [] as Player[],
 	lastId: null as number | null,
+	settings: defaultSettings()
+});
+
+/** Team view */
+export const teamView = $state({
+	seasonId: null as number | null,
+	clubId: null as number | null,
+	teamId: null as number | null,
+	/** Address of the last team shown */
+	lastUrl: null as string | null,
 	settings: defaultSettings()
 });
 

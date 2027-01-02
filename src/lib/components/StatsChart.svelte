@@ -9,7 +9,17 @@
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import Spinner from './Spinner.svelte';
 
-	let { players, settings, id }: { players: Player[]; settings: ChartSettings; id: string } = $props();
+	interface Props {
+		players: Player[];
+		settings: ChartSettings;
+		id: string;
+		/** Restricts the games counted. The season filter of the chart is then not offered. */
+		filter?: (collection: GameCollection) => GameCollection;
+		/** Title instead of the names of the players */
+		heading?: string;
+	}
+
+	let { players, settings, id, filter, heading }: Props = $props();
 
 	// Width of a bar and space between groups under which the chart scrolls, for small screens.
 	// With these values, 20 players or seasons with 4 statistics need 1140 px.
@@ -23,11 +33,18 @@
 		return bars > 0 && (0.7 * chart.chartArea.width) / bars < 16;
 	}
 
-	const single = $derived(players.length === 1);
+	const single = $derived(players.length === 1 && !filter);
 	const title = $derived(
-		players.slice(0, 3).map((p) => p.getNameFormatted()).join(', ') + (players.length > 3 ? ', ...' : '')
+		heading ?? players.slice(0, 3).map((p) => p.getNameFormatted()).join(', ') + (players.length > 3 ? ', ...' : '')
 	);
-	const loading = $derived(Promise.all(players.map((p) => GameCollection.loadPlayerGameCollection(p))));
+	const loading = $derived(
+		Promise.all(
+			players.map(async (p) => {
+				const collection = await GameCollection.loadPlayerGameCollection(p);
+				return filter ? filter(collection) : collection;
+			})
+		)
+	);
 
 	const values: Record<StatKey, (s: Stats) => number> = {
 		gamesPlayed: (s) => s.gamesPlayed,
@@ -97,7 +114,7 @@
 					datalabels: {
 						formatter: (v: number) => (v === 0 ? '' : roundNumber(v).toString()),
 						// hides the values which would overlap
-						display: 'true',
+						display: true,
 						...(stacked
 							? LABEL_INSIDE
 							: {
@@ -153,7 +170,7 @@
 			<label class="btn btn-quiet" for="{id}-tournament">{t('groupTournament')}</label>
 		</div>
 	{/if}
-	{#if !single}
+	{#if !single && !filter}
 		{#await loading then collections}
 			<div class="d-flex gap-2">
 				<input

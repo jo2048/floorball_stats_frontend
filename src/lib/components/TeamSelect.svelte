@@ -13,20 +13,23 @@
 	const pick = (list: { id: number }[], current: number | null) =>
 		list.some((e) => e.id === current) ? current : (list[0]?.id ?? null);
 
-	const clubs = $derived(
-		Season.getClubsBySeason(seasonId).then((list) => {
-			clubId = pick(list ?? [], clubId);
+	// An answer arriving after the season or the club has changed must not change the choice
+	const clubs = $derived.by(() => {
+		const asked = seasonId;
+		return Season.getClubsBySeason(asked).then((list) => {
+			if (asked === seasonId) clubId = pick(list ?? [], clubId);
 			return list ?? [];
-		})
-	);
-	const teams = $derived(
-		clubId == null
-			? Promise.resolve([])
-			: Season.getTeamsBySeasonAndClub(seasonId, clubId).then((list) => {
-					teamId = pick(list ?? [], teamId);
-					return list ?? [];
-				})
-	);
+		});
+	});
+	const teams = $derived.by(() => {
+		const season = seasonId;
+		const club = clubId;
+		if (club == null) return Promise.resolve([]);
+		return Season.getTeamsBySeasonAndClub(season, club).then((list) => {
+			if (season === seasonId && club === clubId) teamId = pick(list ?? [], teamId);
+			return list ?? [];
+		});
+	});
 </script>
 
 <div class="col-xl-3">

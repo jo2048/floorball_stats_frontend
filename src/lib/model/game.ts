@@ -19,6 +19,13 @@ class Game {
   readonly sporthallId: number;
   readonly date: Date;
   readonly time: string;
+  readonly teamHomeName: string;
+  readonly teamAwayName: string;
+  readonly clubHomeId: number;
+  readonly clubAwayId: number;
+  /** Goals of periods 1, 2, 3 and overtime */
+  readonly periodsHome: number[];
+  readonly periodsAway: number[];
 
   constructor(data: any, readonly tournament: Tournament) {
     this.id = data["id"];
@@ -31,6 +38,12 @@ class Game {
     this.sporthallId = data["sporthall_id"];
     this.date = new Date(data["date"]);
     this.time = data["time"];
+    this.teamHomeName = data["team_home_name"];
+    this.teamAwayName = data["team_away_name"];
+    this.clubHomeId = data["club_home_id"];
+    this.clubAwayId = data["club_away_id"];
+    this.periodsHome = ["score1H", "score2H", "score3H", "scoreXTH"].map(key => Number(data[key]) || 0);
+    this.periodsAway = ["score1A", "score2A", "score3A", "scoreXTA"].map(key => Number(data[key]) || 0);
   }
 
   getSeason(): Season {

@@ -9,7 +9,7 @@
 	import { i18n, locales, setLocale, t, type Locale } from '#lib/i18n/index.svelte.ts';
 	import { dismissError, errors } from '#lib/state/errors.svelte.ts';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.ts';
-	import { detail } from '#lib/state/views.svelte.ts';
+	import { detail, teamView } from '#lib/state/views.svelte.ts';
 
 	let { children } = $props();
 
@@ -19,6 +19,7 @@
 
 	const links = [
 		{ href: '/', label: 'home' },
+		{ href: '/teams', label: 'team' },
 		{ href: '/players', label: 'players' },
 		{ href: '/compare', label: 'compare' }
 	] as const;
@@ -49,7 +50,11 @@
 					<li class="nav-item">
 						<a
 							class={['nav-link', { active: isActive(link.href) }]}
-							href={link.href === '/players' && detail.lastId ? `/players/${detail.lastId}` : link.href}
+							href={link.href === '/players' && detail.lastId
+								? `/players/${detail.lastId}`
+								: link.href === '/teams' && teamView.lastUrl
+									? teamView.lastUrl
+									: link.href}
 							onclick={() => (menuOpen = false)}>{t(link.label)}</a
 						>
 					</li>
